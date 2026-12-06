@@ -8,6 +8,7 @@ import 'package:flutter/cupertino.dart';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:politicsstatements/redesign/resources/theme.dart';
 
 import 'package:flutter/services.dart';
 import 'package:get_storage/get_storage.dart';
@@ -136,6 +137,18 @@ class BololaApp extends StatelessWidget {
     platform = Theme.of(context).platform;
     return MaterialApp(
       debugShowCheckedModeBanner: false,
+      theme: ThemeData(
+        brightness: Brightness.dark,
+        scaffoldBackgroundColor: AppTheme.primaryDark,
+        canvasColor: AppTheme.primaryDark,
+        colorScheme: const ColorScheme.dark(
+          primary: AppTheme.accent,
+          secondary: AppTheme.accentCyan,
+          surface: AppTheme.surfaceDark,
+        ),
+        dialogTheme: const DialogThemeData(backgroundColor: AppTheme.surfaceDark),
+        splashFactory: InkRipple.splashFactory,
+      ),
       initialRoute: AppRouter.home,
       onGenerateRoute: AppRouter.onGenerateRoute,
       navigatorObservers: [AppRouter.routeObserver],

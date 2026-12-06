@@ -45,206 +45,146 @@ class _CategoriesPageState extends State<CategoriesPage> with TickerProviderStat
 
   @override
   Widget build(BuildContext context) {
+    final double statusTop = kIsWeb ? 8 : MediaQuery.of(context).padding.top;
+    final double headerHeight = statusTop + 56 + 56;
     return StreamBuilder<bool>(
         stream: widget.appBloc.dataLoadingStream,
         initialData: false,
         builder: (context, dataLoadingSnapshot) {
-          return dataLoadingSnapshot.data == true
-              ? WelcomeLoadingWidget()
-              : Container(
-                  child: Stack(
-                    children: [
-                      Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          medias == null
-                              ? Container()
-                              : Expanded(
-                                  child: ListView.builder(
-                                    padding: EdgeInsets.zero,
-                                    itemCount: (medias?.categories?.length ?? 0) + (isAdminUser ? 1 : 0),
-                                    itemBuilder: (context, index) {
-                                      final categoryCount = medias?.categories?.length ?? 0;
-                                      if (index == categoryCount && isAdminUser) {
-                                        return _buildCreateCategoryButton();
-                                      }
-                                      return Padding(
-                                        padding: EdgeInsets.only(top: index == 0 ? 150.0 : 0),
-                                        child: MediaCategoryWidget(
-                                          widget.appBloc,
-                                          medias!.categories![index],
-                                          onDeleted: () => setState(() {}),
-                                        ),
-                                      );
-                                    },
+          if (dataLoadingSnapshot.data == true) return WelcomeLoadingWidget();
+          return Stack(
+            children: [
+              if (medias != null)
+                ListView.builder(
+                  padding: EdgeInsets.only(top: headerHeight + 4, bottom: 24),
+                  itemCount: (medias?.categories?.length ?? 0) + (isAdminUser ? 1 : 0),
+                  itemBuilder: (context, index) {
+                    final categoryCount = medias?.categories?.length ?? 0;
+                    if (index == categoryCount && isAdminUser) {
+                      return _buildCreateCategoryButton();
+                    }
+                    return MediaCategoryWidget(
+                      widget.appBloc,
+                      medias!.categories![index],
+                      onDeleted: () => setState(() {}),
+                    );
+                  },
+                ),
+              ClipRect(
+                child: BackdropFilter(
+                  filter: ImageFilter.blur(sigmaX: 7.5, sigmaY: 7.5),
+                  child: Container(
+                    height: headerHeight,
+                    color: AppTheme.primaryDark.withValues(alpha: 0.86),
+                    padding: EdgeInsets.only(top: statusTop),
+                    child: Column(
+                      children: [
+                        SizedBox(
+                          height: 56,
+                          child: Row(
+                            children: [
+                              const SizedBox(width: 16),
+                              _buildWordmark(),
+                              if (!isProductionEnvironment) ...[
+                                const SizedBox(width: 8),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                  decoration: BoxDecoration(
+                                    color: AppTheme.accentOrange.withValues(alpha: 0.2),
+                                    borderRadius: BorderRadius.circular(4),
+                                    border: Border.all(color: AppTheme.accentOrange),
                                   ),
-                                ),
-                        ],
-                      ),
-                      Stack(
-                        children: [
-                          Container(
-                            child: Stack(
-                              children: [
-                                ClipRect(
-                                  child: BackdropFilter(
-                                    filter: ImageFilter.blur(sigmaX: 7.5, sigmaY: 7.5),
-                                    child: Container(
-                                      height: 140,
-                                      width: double.infinity,
-                                      child: FittedBox(
-                                        fit: BoxFit.cover,
-                                        child: Image.asset("assets/transparent.png"),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                Padding(
-                                  padding: const EdgeInsets.only(
-                                    top: kIsWeb ? 0 : 36.0,
-                                    left: 16,
-                                  ),
-                                  child: Container(
-                                    height: 56,
-                                    child: Stack(
-                                      alignment: Alignment.center,
-                                      children: [
-                                        Row(
-                                          mainAxisSize: MainAxisSize.min,
-                                          crossAxisAlignment: CrossAxisAlignment.center,
-                                          children: [
-                                            InkWell(
-                                              onTap: () {
-                                                Scaffold.of(context).openDrawer();
-                                              },
-                                              borderRadius: BorderRadius.circular(8),
-                                              child: Container(
-                                                padding: const EdgeInsets.all(6),
-                                                decoration: BoxDecoration(
-                                                  color: AppTheme.surfaceDark,
-                                                  borderRadius: BorderRadius.circular(8),
-                                                  border: Border.all(color: AppTheme.dividerDark),
-                                                ),
-                                                child: const Icon(
-                                                  Icons.menu_rounded,
-                                                  color: AppTheme.textSecondary2,
-                                                  size: 22,
-                                                ),
-                                              ),
-                                            ),
-                                            Expanded(child: Container()),
-                                            Column(
-                                              mainAxisSize: MainAxisSize.min,
-                                              children: [
-                                                Text(
-                                                  'Bolola',
-                                                  style: AppTheme.headingSStyle,
-                                                ),
-                                                Row(
-                                                  mainAxisSize: MainAxisSize.min,
-                                                  children: [
-                                                    if (!isProductionEnvironment)
-                                                      Container(
-                                                        padding: EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                                                        decoration: BoxDecoration(
-                                                        color: AppTheme.accentOrange.withValues(alpha: 0.2),
-                                                        borderRadius: BorderRadius.circular(4),
-                                                        border: Border.all(color: AppTheme.accentOrange),
-                                                      ),
-                                                      child: Text(
-                                                        "STAGING v${appVersion}",
-                                                        style: const TextStyle(
-                                                          color: AppTheme.accentOrange,
-                                                          fontSize: 10,
-                                                          fontWeight: FontWeight.bold,
-                                                        ),
-                                                        ),
-                                                      ),
-                                                  ],
-                                                ),
-                                              ],
-                                            ),
-                                            Expanded(child: Container()),
-                                            InkWell(
-                                              onTap: () async {
-                                                final messageSent = await showSendMessagePopup(context, widget.appBloc);
-                                                if (messageSent == true) {
-                                                  // Message was sent successfully
-                                                }
-                                              },
-                                              borderRadius: BorderRadius.circular(8),
-                                              child: Container(
-                                                margin: const EdgeInsets.only(right: 16.0),
-                                                padding: const EdgeInsets.all(6),
-                                                decoration: BoxDecoration(
-                                                  color: AppTheme.surfaceDark,
-                                                  borderRadius: BorderRadius.circular(8),
-                                                  border: Border.all(color: AppTheme.dividerDark),
-                                                ),
-                                                child: const Icon(
-                                                  Icons.message_rounded,
-                                                  color: AppTheme.textSecondary2,
-                                                  size: 20,
-                                                ),
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                                Padding(
-                                  padding: const EdgeInsets.only(top: 88.0),
-                                  child: Container(
-                                    height: 36,
-                                    width: double.infinity,
-                                    child: Padding(
-                                      padding: const EdgeInsets.only(
-                                        left: 16,
-                                        right: 16,
-                                      ),
-                                      child: InkWell(
-                                        onTap: () {
-                                          widget.appBloc.openCategoriesSearch();
-                                        },
-                                        child: Container(
-                                          decoration: BoxDecoration(color: AppTheme.cardDark, borderRadius: BorderRadius.circular(AppTheme.mediaCardRadius), border: Border.all(color: AppTheme.dividerDark)),
-                                          child: Row(
-                                            crossAxisAlignment: CrossAxisAlignment.center,
-                                            mainAxisSize: MainAxisSize.min,
-                                            children: [
-                                              SizedBox(
-                                                width: 8,
-                                              ),
-                                              Icon(
-                                                Icons.search,
-                                                color: AppTheme.textSecondary2,
-                                              ),
-                                              SizedBox(
-                                                width: 8,
-                                              ),
-                                              Text(
-                                                "Որոնում հայատառ և լատինատառ",
-                                                style: AppTheme.textFieldHintStyle,
-                                              )
-                                            ],
-                                          ),
-                                        ),
-                                      ),
-                                    ),
+                                  child: Text(
+                                    "STAGING v${appVersion}",
+                                    style: const TextStyle(color: AppTheme.accentOrange, fontSize: 10, fontWeight: FontWeight.bold),
                                   ),
                                 ),
                               ],
+                              const Spacer(),
+                              _buildHeaderIcon(Icons.mail_outline_rounded, () async {
+                                await showSendMessagePopup(context, widget.appBloc);
+                              }),
+                              _buildHeaderIcon(Icons.menu_rounded, () => Scaffold.of(context).openDrawer()),
+                              const SizedBox(width: 6),
+                            ],
+                          ),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
+                          child: InkWell(
+                            onTap: () => widget.appBloc.openCategoriesSearch(),
+                            borderRadius: BorderRadius.circular(22),
+                            child: Container(
+                              height: 44,
+                              decoration: BoxDecoration(
+                                color: AppTheme.cardDark,
+                                borderRadius: BorderRadius.circular(22),
+                              ),
+                              child: Row(
+                                children: [
+                                  const SizedBox(width: 14),
+                                  const Icon(Icons.search_rounded, color: AppTheme.textSecondary2, size: 22),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: Text(
+                                      "Գտնել ֆրազը, հայատառ կամ լատինատառ",
+                                      style: AppTheme.textFieldHintStyle,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
-                        ],
-                      ),
-                    ],
+                        ),
+                      ],
+                    ),
                   ),
-                );
+                ),
+              ),
+            ],
+          );
         });
+  }
+
+  Widget _buildWordmark() {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 28,
+          height: 28,
+          decoration: BoxDecoration(
+            gradient: AppTheme.accentGradient,
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: const Icon(Icons.play_arrow_rounded, color: Colors.white, size: 22),
+        ),
+        const SizedBox(width: 8),
+        const Text(
+          'Bolola',
+          style: TextStyle(
+            color: AppTheme.textPrimary,
+            fontSize: 22,
+            fontWeight: FontWeight.w800,
+            letterSpacing: -0.4,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildHeaderIcon(IconData icon, VoidCallback onTap) {
+    return InkWell(
+      onTap: onTap,
+      customBorder: const CircleBorder(),
+      child: SizedBox(
+        width: 44,
+        height: 44,
+        child: Icon(icon, color: AppTheme.textPrimary, size: 24),
+      ),
+    );
   }
 
   Widget _buildCreateCategoryButton() {
@@ -399,17 +339,19 @@ class _MediaCategoryWidgetState extends State<MediaCategoryWidget> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Padding(
-            padding: const EdgeInsets.only(left: 16.0, bottom: 8, top: 4, right: 16.0),
+            padding: const EdgeInsets.only(left: 16.0, bottom: 10, top: 14, right: 16.0),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.start,
               children: [
                 Flexible(
                   child: Text(
-                    (widget.category.name ?? "") + " ($groupCount)",
-                    style: AppTheme.strongStyleBold,
+                    widget.category.name ?? "",
+                    style: const TextStyle(color: AppTheme.textPrimary, fontSize: 18, fontWeight: FontWeight.w700),
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
+                const SizedBox(width: 6),
+                Text("$groupCount", style: AppTheme.mediaItemSubtitleStyle),
                 if (isAdminUser) ...[
                   const SizedBox(width: 8),
                   GestureDetector(
@@ -417,10 +359,10 @@ class _MediaCategoryWidgetState extends State<MediaCategoryWidget> {
                     child: Container(
                       padding: const EdgeInsets.all(4),
                       decoration: BoxDecoration(
-                        color: AppTheme.accentCyan.withValues(alpha: 0.15),
+                        color: AppTheme.accent.withValues(alpha: 0.15),
                         borderRadius: BorderRadius.circular(4),
                       ),
-                      child: const Icon(Icons.edit_outlined, color: AppTheme.accentCyan, size: 18),
+                      child: const Icon(Icons.edit_outlined, color: AppTheme.accent, size: 18),
                     ),
                   ),
                   const SizedBox(width: 6),
@@ -440,9 +382,9 @@ class _MediaCategoryWidgetState extends State<MediaCategoryWidget> {
             ),
           ),
           Container(
-            height: 220,
+            height: 128,
             child: ListView.builder(
-              padding: EdgeInsets.zero,
+              padding: const EdgeInsets.only(right: 16),
               scrollDirection: Axis.horizontal,
               itemCount: groupCount + extraItems,
               itemBuilder: (context, i) {
@@ -469,23 +411,32 @@ class _MediaCategoryWidgetState extends State<MediaCategoryWidget> {
                         ),
                       )
                     : Padding(
-                        padding: const EdgeInsets.only(left: 16.0, bottom: 48),
+                        padding: const EdgeInsets.only(left: 16.0),
                         child: InkWell(
                           onTap: () async {
-                            final messageSent = await showSendMessagePopup(context, widget.appBloc);
-                            if (messageSent == true) {
-                              // Message was sent successfully
-                            }
+                            await showSendMessagePopup(context, widget.appBloc);
                           },
-                          child: Container(
-                            width: 160,
-                            height: 160,
-                            child: Center(
-                              child: Text(
-                                "Ուզու՞մ եք ավելին\nՍեղմեք այստեղ\nև օգնեք մեզ",
-                                textAlign: TextAlign.center,
-                                style: AppTheme.groupNameStyle,
-                              ),
+                          child: SizedBox(
+                            width: 84,
+                            child: Column(
+                              children: [
+                                Container(
+                                  width: 76,
+                                  height: 76,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    border: Border.all(color: AppTheme.dividerDark, width: 2),
+                                  ),
+                                  child: const Icon(Icons.add_rounded, color: AppTheme.textSecondary2, size: 30),
+                                ),
+                                const SizedBox(height: 6),
+                                Text(
+                                  "Ուզու՞մ եք ավելին",
+                                  textAlign: TextAlign.center,
+                                  maxLines: 2,
+                                  style: AppTheme.mediaItemSubtitleStyle,
+                                ),
+                              ],
                             ),
                           ),
                         ),
@@ -499,9 +450,9 @@ class _MediaCategoryWidgetState extends State<MediaCategoryWidget> {
   }
 
   Widget _buildCreateGroupButton() {
-    const size = 160.0;
+    const size = 76.0;
     return Container(
-      height: 220,
+      height: 128,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -516,7 +467,7 @@ class _MediaCategoryWidgetState extends State<MediaCategoryWidget> {
                 color: AppTheme.cardDark,
                 borderRadius: BorderRadius.circular(8),
                 border: Border.all(
-                  color: AppTheme.accentCyan.withValues(alpha: 0.4),
+                  color: AppTheme.accent.withValues(alpha: 0.4),
                   width: 1.5,
                   strokeAlign: BorderSide.strokeAlignInside,
                 ),
@@ -527,17 +478,17 @@ class _MediaCategoryWidgetState extends State<MediaCategoryWidget> {
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: AppTheme.accentCyan.withValues(alpha: 0.15),
+                      color: AppTheme.accent.withValues(alpha: 0.15),
                       shape: BoxShape.circle,
                     ),
-                    child: const Icon(Icons.add, color: AppTheme.accentCyan, size: 28),
+                    child: const Icon(Icons.add, color: AppTheme.accent, size: 28),
                   ),
                   const SizedBox(height: 8),
                   const Text(
                     'Create\nNew Group',
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      color: AppTheme.accentCyan,
+                      color: AppTheme.accent,
                       fontSize: 13,
                       fontWeight: FontWeight.w500,
                     ),
@@ -577,7 +528,7 @@ class WelcomeLoadingWidget extends StatelessWidget {
                 height: 12,
               ),
               CupertinoActivityIndicator(
-                color: AppTheme.accentCyan,
+                color: AppTheme.accent,
                 radius: 18,
               )
             ],

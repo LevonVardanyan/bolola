@@ -60,6 +60,7 @@ class Repository {
     allItems.clear();
     allItems.addAll(medias?.getAllItems() ?? []);
     if (medias?.categories?.isNotEmpty == true) {
+      _processAllItems();
       dataFetched();
     }
     fetch(dataFetched);
@@ -127,10 +128,25 @@ class Repository {
     });
 
     String translatedName = translateArmenianToEnglish(mediaItem.name!.toLowerCase());
-    keywords.add(replaceMistakesEnglishForSearch(translatedName));
-    keywords.add(replaceAllEnglishForSearch(translatedName));
-    keywords.add(replaceArmenianForSearch(mediaItem.name!.toLowerCase()));
+    List<String> titleKeywords = [
+      replaceMistakesEnglishForSearch(translatedName),
+      replaceAllEnglishForSearch(translatedName),
+      replaceArmenianForSearch(mediaItem.name!.toLowerCase()),
+    ];
+    keywords.addAll(titleKeywords);
+    mediaItem.titleKeywords = titleKeywords;
     mediaItem.allKeywords = keywords;
+
+    List<String> related = [];
+    mediaItem.relatedKeywords?.forEach((element) {
+      if (element.trim().isEmpty) return;
+      final lower = element.toLowerCase();
+      final translated = translateArmenianToEnglish(lower);
+      for (final form in [replaceArmenianForSearch(lower), replaceMistakesEnglishForSearch(translated), replaceAllEnglishForSearch(translated)]) {
+        if (!related.contains(form)) related.add(form);
+      }
+    });
+    mediaItem.relatedSearchKeywords = related;
 
     if (chartList.contains(mediaItem)) {
       mediaItem.shareCount = chartList.elementAt(chartList.indexOf(mediaItem)).shareCount;
@@ -325,13 +341,19 @@ class Repository {
     callback();
   }
 
+  /// Latin spellings people use for the same Armenian letter
+  /// (ղ: gh/x, խ: kh/x, ժ: zh/j, ը: y/@) folded to one form.
+  String _foldLatinDigraphs(String name) {
+    return name.replaceAll("gh", "x").replaceAll("kh", "x").replaceAll("zh", "j").replaceAll("@", "y");
+  }
+
   String replaceMistakesEnglishForSearch(String name) {
-    return name.replaceAll("_", " ").replaceAll("d", "t").replaceAll("g", "k").replaceAll("q", "k").replaceAll("b", "p");
+    return _foldLatinDigraphs(name.replaceAll("_", " ")).replaceAll("d", "t").replaceAll("g", "k").replaceAll("q", "k").replaceAll("b", "p");
   }
 
   String replaceAllEnglishForSearch(String name) {
-    return name
-        .replaceAll("_", " ")
+    return _foldLatinDigraphs(name
+        .replaceAll("_", " "))
         .replaceAll("dz", "c")
         .replaceAll("ts", "c")
         .replaceAll("d", "t")
@@ -347,9 +369,9 @@ class Repository {
     List<String> nameSplitTranslations = [];
     for (String item in nameSplit) {
       String result = item;
+      // A word-initial ո is pronounced "vo" (ոնց → vonc); inside a word it is "o".
       if (item.startsWith("ո") && !item.startsWith("ու")) {
-        result = item.replaceAll("վո", "vo");
-        result = item.replaceAll("ո", "vo");
+        result = "vo" + item.substring(1);
       }
       result = result
           .replaceAll("վո", "vo")
@@ -372,7 +394,7 @@ class Repository {
           .replaceAll("հ", "h")
           .replaceAll("ձ", "dz")
           .replaceAll("ղ", "x")
-          .replaceAll("ճ", "c")
+          .replaceAll("ճ", "ch")
           .replaceAll("մ", "m")
           .replaceAll("յ", "y")
           .replaceAll("ն", "n")
@@ -411,7 +433,6 @@ class Repository {
         .replaceAll("բ", "պ")
         .replaceAll("փ", "պ")
         .replaceAll("ղ", "խ")
-        .replaceAll("է", "փ")
         .replaceAll("օ", "ո")
         .replaceAll("ռ", "ր");
   }

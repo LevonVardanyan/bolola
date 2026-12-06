@@ -99,14 +99,14 @@ Future<void> showAccountConflictPopup(BuildContext context, String email) {
               },
               style: OutlinedButton.styleFrom(
                 padding: EdgeInsets.all(16),
-                side: BorderSide(color: AppTheme.accentCyan),
+                side: BorderSide(color: AppTheme.accent),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(8),
                 ),
               ),
               child: Row(
                 children: [
-                  Icon(Icons.email, color: AppTheme.accentCyan),
+                  Icon(Icons.email, color: AppTheme.accent),
                   SizedBox(width: 12),
                   Expanded(
                     child: Column(
@@ -115,7 +115,7 @@ Future<void> showAccountConflictPopup(BuildContext context, String email) {
                          Text(
                            'Մուտք էլ․ փոստով և գաղտնաբառով',
                            style: TextStyle(
-                             color: AppTheme.accentCyan,
+                             color: AppTheme.accent,
                              fontSize: 16,
                              fontWeight: FontWeight.w500,
                            ),
@@ -149,7 +149,7 @@ Future<void> showAccountConflictPopup(BuildContext context, String email) {
               ),
               child: Row(
                 children: [
-                  Icon(Icons.lock_reset, color: AppTheme.accentCyan),
+                  Icon(Icons.lock_reset, color: AppTheme.accent),
                   SizedBox(width: 12),
                   Expanded(
                     child: Column(
@@ -158,7 +158,7 @@ Future<void> showAccountConflictPopup(BuildContext context, String email) {
                          Text(
                            'Վերականգնել գաղտնաբառը',
                            style: TextStyle(
-                             color: AppTheme.accentCyan,
+                             color: AppTheme.accent,
                              fontSize: 16,
                              fontWeight: FontWeight.w500,
                            ),
@@ -181,7 +181,7 @@ Future<void> showAccountConflictPopup(BuildContext context, String email) {
             Container(
               padding: EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: AppTheme.accentCyan.withValues(alpha: 0.1),
+                color: AppTheme.accent.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Row(
@@ -189,7 +189,7 @@ Future<void> showAccountConflictPopup(BuildContext context, String email) {
                 children: [
                   Icon(
                     Icons.lightbulb_outline,
-                    color: AppTheme.accentCyan,
+                    color: AppTheme.accent,
                     size: 16,
                   ),
                   SizedBox(width: 8),
@@ -501,7 +501,7 @@ class _LoginPopupState extends State<LoginPopup> {
                   ),
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(8),
-                    borderSide: BorderSide(color: AppTheme.accentCyan),
+                    borderSide: BorderSide(color: AppTheme.accent),
                   ),
                 ),
               ),
@@ -513,7 +513,7 @@ class _LoginPopupState extends State<LoginPopup> {
                 onPressed: _isLoading ? null : _sendPasswordReset,
                 style: OutlinedButton.styleFrom(
                   padding: EdgeInsets.symmetric(vertical: 16),
-                  side: BorderSide(color: AppTheme.accentCyan),
+                  side: BorderSide(color: AppTheme.accent),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(8),
                   ),
@@ -524,13 +524,13 @@ class _LoginPopupState extends State<LoginPopup> {
                       width: 20,
                       child: CircularProgressIndicator(
                         strokeWidth: 2,
-                        valueColor: AlwaysStoppedAnimation<Color>(AppTheme.accentCyan),
+                        valueColor: AlwaysStoppedAnimation<Color>(AppTheme.accent),
                       ),
                     )
                   : Text(
                       'Ուղարկել վերականգնման նամակ',
                       style: TextStyle(
-                        color: AppTheme.accentCyan,
+                        color: AppTheme.accent,
                         fontSize: 16,
                         fontWeight: FontWeight.w500,
                       ),
@@ -574,7 +574,7 @@ class _LoginPopupState extends State<LoginPopup> {
                      ),
                      focusedBorder: OutlineInputBorder(
                        borderRadius: BorderRadius.circular(8),
-                       borderSide: BorderSide(color: AppTheme.accentCyan),
+                       borderSide: BorderSide(color: AppTheme.accent),
                      ),
                    ),
                  ),
@@ -599,7 +599,7 @@ class _LoginPopupState extends State<LoginPopup> {
                    ),
                    focusedBorder: OutlineInputBorder(
                      borderRadius: BorderRadius.circular(8),
-                     borderSide: BorderSide(color: AppTheme.accentCyan),
+                     borderSide: BorderSide(color: AppTheme.accent),
                    ),
                  ),
                ),
@@ -624,7 +624,7 @@ class _LoginPopupState extends State<LoginPopup> {
                    ),
                    focusedBorder: OutlineInputBorder(
                      borderRadius: BorderRadius.circular(8),
-                     borderSide: BorderSide(color: AppTheme.accentCyan),
+                     borderSide: BorderSide(color: AppTheme.accent),
                    ),
                  ),
                ),
@@ -657,7 +657,7 @@ class _LoginPopupState extends State<LoginPopup> {
                 onPressed: _isLoading ? null : _signInWithEmail,
                 style: OutlinedButton.styleFrom(
                   padding: EdgeInsets.symmetric(vertical: 16),
-                  side: BorderSide(color: AppTheme.accentCyan),
+                  side: BorderSide(color: AppTheme.accent),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(8),
                   ),
@@ -668,13 +668,13 @@ class _LoginPopupState extends State<LoginPopup> {
                       width: 20,
                       child: CircularProgressIndicator(
                         strokeWidth: 2,
-                        valueColor: AlwaysStoppedAnimation<Color>(AppTheme.accentCyan),
+                        valueColor: AlwaysStoppedAnimation<Color>(AppTheme.accent),
                       ),
                     )
                                        : Text(
                        _isSignUp ? 'Ստեղծել հաշիվ' : 'Մուտք',
                        style: TextStyle(
-                         color: AppTheme.accentCyan,
+                         color: AppTheme.accent,
                          fontSize: 16,
                          fontWeight: FontWeight.w500,
                        ),
@@ -713,7 +713,7 @@ class _LoginPopupState extends State<LoginPopup> {
                    child: Row(
                      mainAxisAlignment: MainAxisAlignment.center,
                      children: [
-                       Icon(Icons.login, color: AppTheme.accentCyan),
+                       Icon(Icons.login, color: AppTheme.accent),
                        SizedBox(width: 8),
                        Text(
                          'Google-ով շարունակել',
@@ -880,7 +880,7 @@ class _ForgotPasswordPopupState extends State<ForgotPasswordPopup> {
                  onPressed: () => Navigator.of(context).pop(),
                  style: OutlinedButton.styleFrom(
                    padding: EdgeInsets.symmetric(vertical: 16),
-                   side: BorderSide(color: AppTheme.accentCyan),
+                   side: BorderSide(color: AppTheme.accent),
                    shape: RoundedRectangleBorder(
                      borderRadius: BorderRadius.circular(8),
                    ),
@@ -888,7 +888,7 @@ class _ForgotPasswordPopupState extends State<ForgotPasswordPopup> {
                  child: Text(
                    'Փակել',
                    style: TextStyle(
-                     color: AppTheme.accentCyan,
+                     color: AppTheme.accent,
                      fontSize: 16,
                      fontWeight: FontWeight.w500,
                    ),
@@ -953,7 +953,7 @@ class _ForgotPasswordPopupState extends State<ForgotPasswordPopup> {
                    ),
                    focusedBorder: OutlineInputBorder(
                      borderRadius: BorderRadius.circular(8),
-                     borderSide: BorderSide(color: AppTheme.accentCyan),
+                     borderSide: BorderSide(color: AppTheme.accent),
                    ),
                  ),
                ),
@@ -965,7 +965,7 @@ class _ForgotPasswordPopupState extends State<ForgotPasswordPopup> {
                  onPressed: _isLoading ? null : _sendPasswordReset,
                  style: OutlinedButton.styleFrom(
                    padding: EdgeInsets.symmetric(vertical: 16),
-                   side: BorderSide(color: AppTheme.accentCyan),
+                   side: BorderSide(color: AppTheme.accent),
                    shape: RoundedRectangleBorder(
                      borderRadius: BorderRadius.circular(8),
                    ),
@@ -976,13 +976,13 @@ class _ForgotPasswordPopupState extends State<ForgotPasswordPopup> {
                        width: 20,
                        child: CircularProgressIndicator(
                          strokeWidth: 2,
-                         valueColor: AlwaysStoppedAnimation<Color>(AppTheme.accentCyan),
+                         valueColor: AlwaysStoppedAnimation<Color>(AppTheme.accent),
                        ),
                      )
                    : Text(
                        'Ուղարկել վերականգնման նամակ',
                        style: TextStyle(
-                         color: AppTheme.accentCyan,
+                         color: AppTheme.accent,
                          fontSize: 16,
                          fontWeight: FontWeight.w500,
                        ),

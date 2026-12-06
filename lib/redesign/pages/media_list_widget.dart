@@ -22,12 +22,10 @@ import '../resources/models/media_item.dart';
 
 // Constants for better maintainability
 class _MediaListConstants {
-  static const double mobileStatusBarHeight = 48.0;
   static const double webStatusBarTopMargin = 12.0;
-  static const double actionBarHeight = 56.0;
-  static const double searchBarHeight = 36.0;
-  static const double autoPlayBarHeight = 40.0;
-  static const double tabBarHeight = 48.0;
+  static const double actionBarHeight = 48.0;
+  static const double searchBarHeight = 44.0;
+  static const double controlsBarHeight = 52.0;
   static const double blurSigma = 7.5;
   static const int searchDebounceMs = 100;
   static const int pageAnimationDurationMs = 300;
@@ -119,35 +117,19 @@ class _MediaListViewState extends State<MediaListView> with TickerProviderStateM
 
   bool get hasEmptyItems => widget.items.isEmpty && !isSearching;
 
+  /// Height of the system status bar / notch (read without a BuildContext).
+  double get _statusBarHeight {
+    if (kIsWeb) return _MediaListConstants.webStatusBarTopMargin;
+    final view = WidgetsBinding.instance.platformDispatcher.views.first;
+    return view.padding.top / view.devicePixelRatio;
+  }
+
   /// Calculate the top offset for the content based on various UI elements
   double _calculateTopOffset() {
-    double offset = 0;
-
-    // Status bar height (mobile only)
-    if (!kIsWeb) {
-      offset += _MediaListConstants.mobileStatusBarHeight;
-    } else {
-      offset += _MediaListConstants.webStatusBarTopMargin;
-    }
-
-    // Action bar height
-    if (widget.showActionBar) {
-      offset += _MediaListConstants.actionBarHeight;
-    }
-
-    // Search bar height
-    if (widget.showSearch) {
-      offset += _MediaListConstants.searchBarHeight;
-    }
-
-    // Control panel height (autoplay bar or shuffle/sort controls)
-    if (shouldShowControlPanel) {
-      offset += _MediaListConstants.autoPlayBarHeight;
-    }
-
-    // Tab bar height
-    offset += _MediaListConstants.tabBarHeight;
-
+    double offset = _statusBarHeight;
+    if (widget.showActionBar) offset += _MediaListConstants.actionBarHeight;
+    if (widget.showSearch) offset += _MediaListConstants.searchBarHeight;
+    offset += _MediaListConstants.controlsBarHeight;
     return offset;
   }
 
@@ -288,18 +270,13 @@ class _MediaListViewState extends State<MediaListView> with TickerProviderStateM
                               children: [videoListView!, audioListView!],
                             ),
                 ),
-                Container(
-                  child: ClipRect(
-                    child: BackdropFilter(
-                      filter: ImageFilter.blur(sigmaX: _MediaListConstants.blurSigma, sigmaY: _MediaListConstants.blurSigma),
-                      child: Container(
-                        height: topOffest,
-                        width: double.infinity,
-                        child: FittedBox(
-                          fit: BoxFit.cover,
-                          child: Image.asset("assets/transparent.png"),
-                        ),
-                      ),
+                ClipRect(
+                  child: BackdropFilter(
+                    filter: ImageFilter.blur(sigmaX: _MediaListConstants.blurSigma, sigmaY: _MediaListConstants.blurSigma),
+                    child: Container(
+                      height: topOffest,
+                      width: double.infinity,
+                      color: AppTheme.primaryDark.withValues(alpha: 0.86),
                     ),
                   ),
                 ),
@@ -307,163 +284,22 @@ class _MediaListViewState extends State<MediaListView> with TickerProviderStateM
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    SizedBox(
-                      height: kIsWeb ? _MediaListConstants.webStatusBarTopMargin : _MediaListConstants.mobileStatusBarHeight,
-                    ),
-                    !widget.showActionBar
-                        ? Container()
-                        : Container(
-                            height: _MediaListConstants.actionBarHeight,
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: _MediaListConstants.horizontalPadding,
-                              ),
-                              child: Stack(
-                                alignment: Alignment.centerLeft,
-                                children: [
-                                  InkWell(
-                                    onTap: () {
-                                      Navigator.of(context).pop();
-                                    },
-                                    borderRadius: BorderRadius.circular(8),
-                                    child: Container(
-                                      padding: const EdgeInsets.all(4),
-                                      decoration: BoxDecoration(
-                                        color: AppTheme.surfaceDark,
-                                        borderRadius: BorderRadius.circular(8),
-                                        border: Border.all(color: AppTheme.dividerDark),
-                                      ),
-                                      child: Icon(
-                                        Icons.keyboard_arrow_left_rounded,
-                                        size: _MediaListConstants.backIconSize,
-                                        color: AppTheme.accentCyan,
-                                      ),
-                                    ),
-                                  ),
-                                  Center(
-                                      child: Text(
-                                    widget.actionBarTitle,
-                                    style: AppTheme.headingSStyle,
-                                  )),
-                                ],
-                              ),
-                            ),
-                          ),
-                    widget.showSearch
-                        ? SearchWidget(widget.searchText, searchController, searchFocusNode, (query) {
+                    SizedBox(height: _statusBarHeight),
+                    if (widget.showActionBar) _buildActionBar(),
+                    if (widget.showSearch)
+                      SizedBox(
+                        height: _MediaListConstants.searchBarHeight,
+                        child: Align(
+                          alignment: Alignment.topCenter,
+                          child: SearchWidget(widget.searchText, searchController, searchFocusNode, (query) {
                             search(query, query.length < previousQuery.length || previousQuery.isEmpty);
                             setState(() {});
                           }, () {
                             cancelSearch();
-                          }, backClick: widget.backClicked)
-                        : Container(),
-                    shouldShowControlPanel
-                        ? Padding(
-                            padding: const EdgeInsets.only(
-                              top: _MediaListConstants.autoPlayTopPadding,
-                              right: _MediaListConstants.autoPlayRightPadding,
-                            ),
-                            child: Container(
-                              height: _MediaListConstants.autoPlayBarHeightActual,
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                crossAxisAlignment: CrossAxisAlignment.center,
-                                children: [
-                                  // Only show autoplay controls on non-web platforms
-                                  if (shouldShowAutoPlayBar) ...[
-                                    Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      crossAxisAlignment: CrossAxisAlignment.center,
-                                      children: [
-                                        SizedBox(
-                                          height: 28,
-                                          child: Switch(
-                                            value: isAutoPlay ?? false,
-                                            activeColor: AppTheme.accentCyan,
-                                            activeTrackColor: AppTheme.accentCyan.withValues(alpha: 0.3),
-                                            inactiveThumbColor: AppTheme.textSecondary2,
-                                            inactiveTrackColor: AppTheme.dividerDark,
-                                            trackOutlineColor: WidgetStateProperty.all(AppTheme.transparent),
-                                            onChanged: (bool value) {
-                                              changeAutoPlay();
-                                            },
-                                          ),
-                                        ),
-                                        InkWell(
-                                          onTap: () {
-                                            changeAutoPlay();
-                                          },
-                                          child: Text(
-                                            "Auto Play",
-                                            style: AppTheme.mediaControlLabelStyle,
-                                          ),
-                                        )
-                                      ],
-                                    ),
-                                    Expanded(child: Container()),
-                                  ],
-                                  // Show shuffle and sort buttons when either autoplay is available or on web
-                                  if (!shouldShowAutoPlayBar) Expanded(child: Container()),
-                                  if (_shouldShowShuffleButton()) ...[
-                                    _buildShuffleButton(),
-                                    if (_shouldShowSortingWidget()) SizedBox(width: 12),
-                                  ],
-                                  if (_shouldShowSortingWidget()) _buildSortingWidget()
-                                ],
-                              ),
-                            ),
-                          )
-                        : Container(),
-                    Container(
-                      height: _MediaListConstants.tabBarHeight,
-                      child: Stack(
-                        children: [
-                          TabBar(
-                            controller: tabController,
-                            tabs: [
-                              Tab(
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Icon(Icons.videocam_rounded, size: 18),
-                                    SizedBox(width: 6),
-                                    Text("Վիդեո"),
-                                  ],
-                                ),
-                              ),
-                              Tab(
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Icon(Icons.headphones_rounded, size: 18),
-                                    SizedBox(width: 6),
-                                    Text("Աուդիո"),
-                                  ],
-                                ),
-                              ),
-                            ],
-                            labelStyle: AppTheme.mediaTabLabelStyle,
-                            labelColor: AppTheme.textPrimary,
-                            dividerColor: AppTheme.dividerDark,
-                            indicatorSize: TabBarIndicatorSize.tab,
-                            unselectedLabelStyle: AppTheme.mediaTabLabelInactiveStyle,
-                            unselectedLabelColor: AppTheme.textSecondary2,
-                            indicatorColor: AppTheme.accentCyan,
-                            indicatorWeight: 3,
-                            onTap: (page) {
-                              if (page == 1) {
-                                videoListView?.stopAll();
-                              } else {
-                                audioListView?.stopAll();
-                              }
-                              pageController.animateToPage(page,
-                                  duration: Duration(milliseconds: _MediaListConstants.pageAnimationDurationMs), curve: Curves.linear);
-                            },
-                          ),
-
-                        ],
+                          }, backClick: widget.backClicked),
+                        ),
                       ),
-                    ),
+                    _buildControlsBar(),
                   ],
                 ),
               ],
@@ -471,6 +307,115 @@ class _MediaListViewState extends State<MediaListView> with TickerProviderStateM
           ),
         )
       ],
+    );
+  }
+
+  Widget _buildActionBar() {
+    return SizedBox(
+      height: _MediaListConstants.actionBarHeight,
+      child: Row(
+        children: [
+          IconButton(
+            onPressed: () => Navigator.of(context).pop(),
+            icon: const Icon(Icons.arrow_back_ios_new_rounded, color: AppTheme.textPrimary, size: 22),
+          ),
+          Expanded(
+            child: Text(
+              widget.actionBarTitle,
+              style: AppTheme.headingSStyle,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          const SizedBox(width: 16),
+        ],
+      ),
+    );
+  }
+
+  void _selectTab(int page) {
+    if (page == 1) {
+      videoListView?.stopAll();
+    } else {
+      audioListView?.stopAll();
+    }
+    tabController.animateTo(page);
+    pageController.animateToPage(page, duration: Duration(milliseconds: _MediaListConstants.pageAnimationDurationMs), curve: Curves.easeOut);
+  }
+
+  Widget _buildControlsBar() {
+    return SizedBox(
+      height: _MediaListConstants.controlsBarHeight,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: _MediaListConstants.horizontalPadding),
+        child: AnimatedBuilder(
+          animation: tabController,
+          builder: (context, _) {
+            return Row(
+              children: [
+                _buildModeChip(0, Icons.play_circle_fill_rounded, "Վիդեո"),
+                const SizedBox(width: 8),
+                _buildModeChip(1, Icons.headphones_rounded, "Աուդիո"),
+                const Spacer(),
+                if (shouldShowAutoPlayBar)
+                  _buildIconToggle(
+                    icon: isAutoPlay == true ? Icons.motion_photos_auto_rounded : Icons.motion_photos_off_outlined,
+                    active: isAutoPlay == true,
+                    tooltip: "Ինքնաշխատ միացում",
+                    onTap: changeAutoPlay,
+                  ),
+                if (_shouldShowShuffleButton())
+                  _buildIconToggle(icon: Icons.shuffle_rounded, tooltip: "Խառնել", onTap: _shuffleItems),
+                if (_shouldShowSortingWidget()) _buildSortingWidget(),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget _buildModeChip(int index, IconData icon, String label) {
+    final selected = tabController.index == index;
+    return GestureDetector(
+      onTap: () => _selectTab(index),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+        decoration: BoxDecoration(
+          color: selected ? AppTheme.textPrimary : AppTheme.cardDark,
+          borderRadius: BorderRadius.circular(18),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 16, color: selected ? AppTheme.primaryDark : AppTheme.textSecondary2),
+            const SizedBox(width: 6),
+            Text(
+              label,
+              style: AppTheme.mediaControlLabelStyle.copyWith(
+                color: selected ? AppTheme.primaryDark : AppTheme.textPrimary,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildIconToggle({required IconData icon, required String tooltip, required VoidCallback onTap, bool active = false}) {
+    return Tooltip(
+      message: tooltip,
+      child: InkWell(
+        onTap: onTap,
+        customBorder: const CircleBorder(),
+        child: SizedBox(
+          width: 40,
+          height: 40,
+          child: Icon(icon, size: 22, color: active ? AppTheme.accent : AppTheme.textSecondary2),
+        ),
+      ),
     );
   }
 
@@ -523,21 +468,13 @@ class _MediaListViewState extends State<MediaListView> with TickerProviderStateM
               setState(() {});
             }));
       },
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: AppTheme.dividerDark),
-          color: AppTheme.cardDark,
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            Icon(Icons.sort_rounded, size: 16, color: AppTheme.accentCyan),
-            const SizedBox(width: 4),
-            Text("Դասավորել", style: AppTheme.mediaControlLabelStyle)
-          ],
+      customBorder: const CircleBorder(),
+      child: const Tooltip(
+        message: "Դասավորել",
+        child: SizedBox(
+          width: 40,
+          height: 40,
+          child: Icon(Icons.sort_rounded, size: 22, color: AppTheme.textSecondary2),
         ),
       ),
     );
@@ -545,33 +482,6 @@ class _MediaListViewState extends State<MediaListView> with TickerProviderStateM
 
   bool _shouldShowShuffleButton() {
     return widget.showSortAndShuffle;
-  }
-
-  Widget _buildShuffleButton() {
-    if (!_shouldShowShuffleButton()) return Container();
-    
-    return InkWell(
-      onTap: () {
-        _shuffleItems();
-      },
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: AppTheme.dividerDark),
-          color: AppTheme.cardDark,
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            Icon(Icons.shuffle_rounded, size: 16, color: AppTheme.accentCyan),
-            const SizedBox(width: 4),
-            Text("Խառնել", style: AppTheme.mediaControlLabelStyle)
-          ],
-        ),
-      ),
-    );
   }
 
   void _shuffleItems() {

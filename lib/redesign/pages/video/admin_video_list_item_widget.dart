@@ -209,7 +209,7 @@ class _AdminVideoItemWidgetState extends BaseVideoWidgetState<AdminVideoItemWidg
                       child: ElevatedButton(
                         onPressed: _saveAllChanges,
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: AppTheme.accentCyan,
+                          backgroundColor: AppTheme.accent,
                           foregroundColor: Colors.black,
                           padding: const EdgeInsets.symmetric(vertical: 8),
                           shape: RoundedRectangleBorder(
@@ -327,7 +327,7 @@ class _AdminVideoItemWidgetState extends BaseVideoWidgetState<AdminVideoItemWidg
                     child: ElevatedButton(
                       onPressed: _saveAllChanges,
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: AppTheme.accentCyan,
+                        backgroundColor: AppTheme.accent,
                         foregroundColor: Colors.black,
                         padding: const EdgeInsets.symmetric(vertical: 16),
                         shape: RoundedRectangleBorder(
@@ -573,10 +573,10 @@ class _DevToolsWidgetState extends State<DevToolsWidget> {
       decoration: BoxDecoration(
         color: AppTheme.actionBarColor.withValues(alpha: 0.2),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppTheme.accentCyan.withValues(alpha: 0.6), width: 2),
+        border: Border.all(color: AppTheme.accent.withValues(alpha: 0.6), width: 2),
         boxShadow: [
           BoxShadow(
-            color: AppTheme.accentCyan.withValues(alpha: 0.1),
+            color: AppTheme.accent.withValues(alpha: 0.1),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -591,7 +591,7 @@ class _DevToolsWidgetState extends State<DevToolsWidget> {
             children: [
               Icon(
                 Icons.lightbulb_outline_rounded,
-                color: AppTheme.accentCyan,
+                color: AppTheme.accent,
                 size: 22,
               ),
               const SizedBox(width: 8),
@@ -600,14 +600,14 @@ class _DevToolsWidgetState extends State<DevToolsWidget> {
                 style: AppTheme.mediaItemTitleStyle.copyWith(
                   fontWeight: FontWeight.w600,
                   fontSize: 16,
-                  color: AppTheme.accentCyan,
+                  color: AppTheme.accent,
                 ),
               ),
               const Spacer(),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
-                  color: AppTheme.accentCyan,
+                  color: AppTheme.accent,
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Text(
@@ -630,7 +630,7 @@ class _DevToolsWidgetState extends State<DevToolsWidget> {
               style: AppTheme.mediaItemTitleStyle.copyWith(
                 fontSize: 14,
                 fontWeight: FontWeight.w600,
-                color: AppTheme.accentCyan,
+                color: AppTheme.accent,
               ),
             ),
             const SizedBox(height: 8),
@@ -640,7 +640,7 @@ class _DevToolsWidgetState extends State<DevToolsWidget> {
                 .map((suggestion) => _buildSuggestionItem(
                       suggestion,
                       Icons.search_rounded,
-                      AppTheme.accentCyan,
+                      AppTheme.accent,
                       "keyword",
                     ))
                 .toList(),
@@ -664,7 +664,7 @@ class _DevToolsWidgetState extends State<DevToolsWidget> {
       decoration: BoxDecoration(
         color: AppTheme.primaryDark,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: isEditing ? AppTheme.accentCyan : color.withValues(alpha: 0.5), width: isEditing ? 2 : 1.5),
+        border: Border.all(color: isEditing ? AppTheme.accent : color.withValues(alpha: 0.5), width: isEditing ? 2 : 1.5),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -720,13 +720,13 @@ class _DevToolsWidgetState extends State<DevToolsWidget> {
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                   decoration: BoxDecoration(
-                    color: AppTheme.accentCyan.withValues(alpha: 0.15),
+                    color: AppTheme.accent.withValues(alpha: 0.15),
                     borderRadius: BorderRadius.circular(4),
-                    border: Border.all(color: AppTheme.accentCyan.withValues(alpha: 0.4)),
+                    border: Border.all(color: AppTheme.accent.withValues(alpha: 0.4)),
                   ),
                   child: Icon(
                     isEditing ? Icons.check_rounded : Icons.edit_rounded,
-                    color: AppTheme.accentCyan,
+                    color: AppTheme.accent,
                     size: 16,
                   ),
                 ),

@@ -40,7 +40,7 @@ class _SourcesRouteState extends State<SourcesRoute> {
               child: IconButton(
                 icon: const Icon(
                   Icons.arrow_back_rounded,
-                  color: AppTheme.accentCyan,
+                  color: AppTheme.accent,
                   size: 20,
                 ),
                 padding: EdgeInsets.zero,
@@ -74,7 +74,7 @@ class SourcesWidget extends StatelessWidget {
               children: [
                 new TextSpan(
                   text: sourceItem.name, //'Kargin TV',
-                  style: const TextStyle(decoration: TextDecoration.underline, color: AppTheme.accentCyan, fontFamily: "avenir-medium", fontSize: 24),
+                  style: const TextStyle(decoration: TextDecoration.underline, color: AppTheme.accent, fontFamily: "avenir-medium", fontSize: 24),
                   recognizer: new TapGestureRecognizer()
                     ..onTap = () async {
                       var url = sourceItem.url ?? ""; //'https://www.youtube.com/user/KarginTV';

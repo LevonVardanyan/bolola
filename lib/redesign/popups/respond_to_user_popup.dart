@@ -137,7 +137,7 @@ class _RespondToUserPopupState extends State<RespondToUserPopup> {
                 children: [
                   Icon(
                     Icons.info_outline_rounded,
-                    color: AppTheme.accentCyan,
+                    color: AppTheme.accent,
                     size: 20,
                   ),
                   SizedBox(width: 12),
@@ -278,7 +278,7 @@ class _RespondToUserPopupState extends State<RespondToUserPopup> {
                 children: [
                   Icon(
                     Icons.reply_rounded,
-                    color: AppTheme.accentCyan,
+                    color: AppTheme.accent,
                     size: 24,
                   ),
                   SizedBox(width: 12),
@@ -359,7 +359,7 @@ class _RespondToUserPopupState extends State<RespondToUserPopup> {
                     ElevatedButton(
                       onPressed: _isSending ? null : _sendNotification,
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: AppTheme.accentCyan,
+                        backgroundColor: AppTheme.accent,
                         foregroundColor: AppTheme.white,
                         padding: EdgeInsets.symmetric(vertical: 14),
                         shape: RoundedRectangleBorder(

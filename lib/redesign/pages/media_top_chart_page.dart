@@ -52,7 +52,7 @@ class _MediaTopChartPageState extends State<MediaTopChartPage> {
               child: mediaListView == null
                   ? Center(
                       child: CupertinoActivityIndicator(
-                      color: AppTheme.accentCyan,
+                      color: AppTheme.accent,
                     ))
                   : mediaListView!)
         ],

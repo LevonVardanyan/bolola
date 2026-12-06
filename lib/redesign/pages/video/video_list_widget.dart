@@ -22,7 +22,6 @@ import 'package:politicsstatements/redesign/widgets/media_widgets.dart';
 import 'package:rxdart/rxdart.dart';
 import 'package:swipe_refresh/swipe_refresh.dart';
 import 'package:video_player/video_player.dart';
-import 'package:visibility_detector/visibility_detector.dart';
 
 /// Enhanced video list widget with improved memory management and cleaner architecture
 class VideoListWidget extends StatefulWidget {
@@ -67,7 +66,7 @@ class VideoListWidget extends StatefulWidget {
   }
 }
 
-class _VideoListWidgetState extends State<VideoListWidget> {
+class _VideoListWidgetState extends State<VideoListWidget> with WidgetsBindingObserver {
   // Video controller management
   final VideoControllerManager _controllerManager = VideoControllerManager();
 
@@ -79,9 +78,10 @@ class _VideoListWidgetState extends State<VideoListWidget> {
   // Refresh controller
   final _refreshController = StreamController<SwipeRefreshState>.broadcast();
 
-  // Autoplay management
+  // Autoplay management: the topmost row whose video is fully visible
+  // below the blurred header plays (YouTube-search style).
   Timer? _autoplayDebounce;
-  final Map<String, double> _visibilityMap = {};
+  final Map<int, GlobalKey> _videoKeys = {}; // by list index (aliases may repeat)
   
   // Dynamic aspect ratio based on first item
   double? _firstItemAspectRatio;
@@ -90,6 +90,7 @@ class _VideoListWidgetState extends State<VideoListWidget> {
   void initState() {
     super.initState();
     _items = List.from(widget.initialItems);
+    WidgetsBinding.instance.addObserver(this);
     // Disable autoplay on web
     _isAutoPlay = kIsWeb ? false : widget.isAutoPlay;
 
@@ -103,12 +104,14 @@ class _VideoListWidgetState extends State<VideoListWidget> {
       if (mounted) {
         // Trigger a rebuild to ensure proper initialization
         setState(() {});
+        _scheduleAutoplay();
       }
     });
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _controllerManager.dispose();
     _refreshController.close();
     _autoplayDebounce?.cancel();
@@ -122,14 +125,14 @@ class _VideoListWidgetState extends State<VideoListWidget> {
     // Stop current playback
     _controllerManager.stopCurrentPlayback();
 
-    // Clear visibility tracking
-    _visibilityMap.clear();
+    _videoKeys.clear();
 
     // Update items
     setState(() {
       _items = List.from(newItems);
       _firstItemAspectRatio = null; // Reset aspect ratio
     });
+    WidgetsBinding.instance.addPostFrameCallback((_) => _scheduleAutoplay());
     
     // Fetch new first item's aspect ratio for dynamic card sizing
     if (kIsWeb) {
@@ -144,6 +147,18 @@ class _VideoListWidgetState extends State<VideoListWidget> {
       // Disable autoplay on web
       _isAutoPlay = kIsWeb ? false : autoPlay;
     });
+    if (_isAutoPlay) {
+      _scheduleAutoplay();
+    } else {
+      _controllerManager.pendingAlias = null;
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed) {
+      _controllerManager.stopCurrentPlayback();
+    }
   }
 
   /// Stop all video playback
@@ -151,62 +166,54 @@ class _VideoListWidgetState extends State<VideoListWidget> {
     await _controllerManager.stopCurrentPlayback();
   }
 
-  /// Handle visibility changes for autoplay
-  void _onVisibilityChanged(String alias, VisibilityInfo visibilityInfo) async {
-    // Skip autoplay logic on web
-    if (!_isAutoPlay || !mounted || kIsWeb) return;
-
-    final visiblePercentage = visibilityInfo.visibleFraction * 100;
-    final itemRect = visibilityInfo.visibleBounds;
-    final screenHeight = MediaQuery.of(context).size.height;
-    final scrollableTop = widget.scrollableTopOffset;
-    final scrollableBottom = screenHeight;
-
-    final isInScrollableArea = itemRect.top < scrollableBottom && itemRect.bottom > scrollableTop && (itemRect.bottom - itemRect.top) > 0;
-
-    if (!isInScrollableArea) {
-      _visibilityMap.remove(alias);
-      // Only schedule autoplay if this was the currently playing video
-      if (_controllerManager.currentAlias == alias) {
-        _scheduleAutoplay();
-      }
-      return;
-    }
-
-    final previousPercentage = _visibilityMap[alias] ?? 0;
-    _visibilityMap[alias] = visiblePercentage;
-
-    // Only schedule autoplay if visibility changed significantly (more than 10%)
-    if ((visiblePercentage - previousPercentage).abs() > 10) {
-      _scheduleAutoplay();
-    }
-  }
-
   /// Schedule autoplay with debouncing
   void _scheduleAutoplay() {
-    // Skip autoplay logic on web
-    if (kIsWeb) return;
+    if (kIsWeb || !_isAutoPlay) return;
 
     _autoplayDebounce?.cancel();
-    _autoplayDebounce = Timer(const Duration(milliseconds: 300), () async {
-      if (!mounted) return;
-
-      // Find the most visible video
-      String? bestAlias;
-      double bestFraction = 0;
-
-      _visibilityMap.forEach((alias, fraction) {
-        if (fraction > bestFraction) {
-          bestFraction = fraction;
-          bestAlias = alias;
-        }
-      });
-
-      // Only play if we found a good candidate and it's not already playing
-      if (bestAlias != null && bestFraction > 50.0 && _controllerManager.currentAlias != bestAlias) {
-        await _controllerManager.playVideo(bestAlias!);
+    _autoplayDebounce = Timer(const Duration(milliseconds: 250), () async {
+      if (!mounted || !_isAutoPlay) return;
+      final alias = _pickAutoplayAlias();
+      if (alias != null && _controllerManager.currentAlias != alias) {
+        await _controllerManager.playVideo(alias);
       }
     });
+  }
+
+  /// Topmost item whose video frame is (almost) fully visible inside the
+  /// list area below the header; falls back to the most visible one.
+  String? _pickAutoplayAlias() {
+    final listBox = context.findRenderObject() as RenderBox?;
+    if (listBox == null || !listBox.hasSize) return null;
+    final listTop = listBox.localToGlobal(Offset.zero).dy;
+    final areaTop = listTop + widget.topOffset;
+    final areaBottom = listTop + listBox.size.height;
+
+    String? topmost;
+    double topmostY = double.infinity;
+    String? mostVisible;
+    double mostVisibleFraction = 0;
+
+    _videoKeys.forEach((index, key) {
+      if (index >= _items.length) return;
+      final alias = _items[index].alias ?? 'unknown_$index';
+      final box = key.currentContext?.findRenderObject() as RenderBox?;
+      if (box == null || !box.attached || !box.hasSize) return;
+      final top = box.localToGlobal(Offset.zero).dy;
+      final bottom = top + box.size.height;
+      final visible = (bottom.clamp(areaTop, areaBottom) - top.clamp(areaTop, areaBottom));
+      final fraction = box.size.height > 0 ? visible / box.size.height : 0.0;
+      if (fraction >= 0.9 && top < topmostY) {
+        topmostY = top;
+        topmost = alias;
+      }
+      if (fraction > mostVisibleFraction) {
+        mostVisibleFraction = fraction;
+        mostVisible = alias;
+      }
+    });
+    if (topmost != null) return topmost;
+    return mostVisibleFraction >= 0.6 ? mostVisible : null;
   }
 
   /// Fetch the first item's aspect ratio for dynamic card sizing
@@ -326,11 +333,19 @@ class _VideoListWidgetState extends State<VideoListWidget> {
 
   /// Build mobile list view
   Widget _buildMobileListView() {
-    return ListView.builder(
-      itemCount: _items.length,
-      padding: EdgeInsets.zero,
-      addAutomaticKeepAlives: false,
-      itemBuilder: (context, index) => _buildVideoItem(index, false),
+    return NotificationListener<ScrollNotification>(
+      onNotification: (notification) {
+        if (notification is ScrollUpdateNotification || notification is ScrollEndNotification) {
+          _scheduleAutoplay();
+        }
+        return false;
+      },
+      child: ListView.builder(
+        itemCount: _items.length,
+        padding: EdgeInsets.zero,
+        addAutomaticKeepAlives: false,
+        itemBuilder: (context, index) => _buildVideoItem(index, false),
+      ),
     );
   }
 
@@ -340,15 +355,16 @@ class _VideoListWidgetState extends State<VideoListWidget> {
     final item = _items[index];
     final alias = item.alias ?? 'unknown_$index';
 
-    return VisibilityDetector(
-      key: Key(alias),
-      onVisibilityChanged: (info) => _onVisibilityChanged(alias, info),
+    final videoKey = _videoKeys.putIfAbsent(index, () => GlobalKey());
+
+    return KeyedSubtree(
+      key: videoKey,
       child: Padding(
         padding: isWeb
                 ? EdgeInsets.zero
                 : EdgeInsets.only(
                     bottom: index == _items.length - 1 ? 200 + MediaQuery.of(context).viewInsets.bottom + 120 : 0,
-                    top: index == 0 ? widget.topOffset : 0,
+                    top: index == 0 ? widget.topOffset + 8 : 0,
                   ),
         child: isAdminUser
             ? AdminVideoItemWidget(
@@ -384,6 +400,9 @@ class VideoControllerManager {
   VideoPlayerController? _currentController;
   String? _currentAlias;
 
+  /// Alias autoplay wants to start once its controller finishes loading.
+  String? pendingAlias;
+
   /// Get the currently playing video alias
   String? get currentAlias => _currentAlias;
 
@@ -391,18 +410,20 @@ class VideoControllerManager {
   void registerController(String alias, VideoPlayerController? controller) {
     if (controller != null && controller.value.isInitialized) {
       _controllers[alias] = controller;
+      if (pendingAlias == alias) {
+        pendingAlias = null;
+        playVideo(alias);
+      }
     }
   }
 
-  /// Unregister and dispose a controller
+  /// Forget a controller. The item widget owns and disposes it.
   void unregisterController(String alias) {
     final controller = _controllers.remove(alias);
-    if (controller != null) {
-      if (_currentController == controller) {
-        _currentController = null;
-        _currentAlias = null;
-      }
-      controller.dispose();
+    if (pendingAlias == alias) pendingAlias = null;
+    if (controller != null && _currentController == controller) {
+      _currentController = null;
+      _currentAlias = null;
     }
   }
 
@@ -457,9 +478,14 @@ class VideoControllerManager {
 
     final controller = _controllers[alias];
     if (controller == null || !controller.value.isInitialized) {
-      print('Controller not ready for $alias');
+      // Start it as soon as the item's player has loaded.
+      pendingAlias = alias;
+      await _pauseAllExcept(null);
+      _currentController = null;
+      _currentAlias = null;
       return;
     }
+    pendingAlias = null;
 
     try {
       // This will pause all other videos and set this as current
@@ -475,6 +501,7 @@ class VideoControllerManager {
 
   /// Stop current playback
   Future<void> stopCurrentPlayback() async {
+    pendingAlias = null;
     if (_currentController != null && _currentController!.value.isPlaying) {
       try {
         await _currentController!.pause();
@@ -486,16 +513,10 @@ class VideoControllerManager {
     }
   }
 
-  /// Dispose all controllers
+  /// Forget all controllers (item widgets dispose their own).
   void dispose() {
-    for (final controller in _controllers.values) {
-      try {
-        controller.dispose();
-      } catch (e) {
-        print('Error disposing controller: $e');
-      }
-    }
     _controllers.clear();
+    pendingAlias = null;
     _currentController = null;
     _currentAlias = null;
   }

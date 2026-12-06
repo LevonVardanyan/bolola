@@ -152,7 +152,7 @@ class _UserMessagesPageState extends State<UserMessagesPage> {
       body: isLoading
           ? const Center(
               child: CircularProgressIndicator(
-                valueColor: AlwaysStoppedAnimation<Color>(AppTheme.accentCyan),
+                valueColor: AlwaysStoppedAnimation<Color>(AppTheme.accent),
               ),
             )
           : messages.isEmpty
@@ -310,7 +310,7 @@ class _UserMessagesPageState extends State<UserMessagesPage> {
                                 icon: const Icon(Icons.reply, size: 16),
                                 label: const Text('Պատասխանել'),
                                 style: ElevatedButton.styleFrom(
-                                  backgroundColor: AppTheme.accentCyan,
+                                  backgroundColor: AppTheme.accent,
                                   foregroundColor: AppTheme.primaryDark,
                                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                                   minimumSize: const Size(0, 32),
@@ -388,7 +388,7 @@ class _UserMessagesPageState extends State<UserMessagesPage> {
                       // Message header with remove button
                       Row(
                         children: [
-                          Icon(Icons.message, color: AppTheme.accentCyan, size: 16),
+                          Icon(Icons.message, color: AppTheme.accent, size: 16),
                           const SizedBox(width: 8),
                           Text(
                             'Հաղորդագրություն ${messageIndex + 1}',
@@ -420,12 +420,12 @@ class _UserMessagesPageState extends State<UserMessagesPage> {
                         Container(
                           padding: const EdgeInsets.all(8),
                           decoration: BoxDecoration(
-                            color: AppTheme.accentCyan.withValues(alpha: 0.1),
+                            color: AppTheme.accent.withValues(alpha: 0.1),
                             borderRadius: BorderRadius.circular(6),
                           ),
                           child: Row(
                             children: [
-                              Icon(Icons.link, color: AppTheme.accentCyan, size: 16),
+                              Icon(Icons.link, color: AppTheme.accent, size: 16),
                               const SizedBox(width: 8),
                               Expanded(
                                 child: GestureDetector(
@@ -433,7 +433,7 @@ class _UserMessagesPageState extends State<UserMessagesPage> {
                                   child: Text(
                                     link,
                                     style: TextStyle(
-                                      color: AppTheme.accentCyan,
+                                      color: AppTheme.accent,
                                       fontSize: 12,
                                       decoration: TextDecoration.underline,
                                     ),
@@ -441,7 +441,7 @@ class _UserMessagesPageState extends State<UserMessagesPage> {
                                 ),
                               ),
                               IconButton(
-                                icon: Icon(Icons.copy, color: AppTheme.accentCyan, size: 16),
+                                icon: Icon(Icons.copy, color: AppTheme.accent, size: 16),
                                 onPressed: () => _copyToClipboard(link, 'Link'),
                                 constraints: const BoxConstraints(minWidth: 24, minHeight: 24),
                                 padding: EdgeInsets.zero,

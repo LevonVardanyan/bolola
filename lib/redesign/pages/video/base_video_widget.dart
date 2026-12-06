@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart';
@@ -46,6 +47,7 @@ abstract class BaseVideoWidgetState<T extends BaseVideoWidget> extends State<T> 
   int _retryCount = 0;
   static const int _maxRetries = 2;
   double? _imageAspectRatio;
+  bool _isDisposing = false;
 
   // Stream for UI updates
   final _updateStream = BehaviorSubject<bool>();
@@ -81,6 +83,7 @@ abstract class BaseVideoWidgetState<T extends BaseVideoWidget> extends State<T> 
 
   @override
   void dispose() {
+    _isDisposing = true;
     _updateStream.close();
     _disposeController();
     super.dispose();
@@ -88,7 +91,7 @@ abstract class BaseVideoWidgetState<T extends BaseVideoWidget> extends State<T> 
 
   /// Initialize video player (called only when needed)
   Future<void> _initializePlayer() async {
-    if (_isPlayerInitialized || _isInitializing) return;
+    if (_isPlayerInitialized || _isInitializing || _isDisposing || !mounted) return;
 
     setState(() {
       _isInitializing = true;
@@ -130,12 +133,18 @@ abstract class BaseVideoWidgetState<T extends BaseVideoWidget> extends State<T> 
 
       await _controller!.initialize();
 
-      if (!mounted) return;
+      if (!mounted || _isDisposing) {
+        _controller?.dispose();
+        _controller = null;
+        return;
+      }
 
       _controller!.setLooping(false);
       _controller!.addListener(_onPlayerStateChanged);
 
       widget.onControllerReady(_controller);
+
+      if (!mounted || _isDisposing) return;
 
       setState(() {
         _isInitializing = false;
@@ -161,11 +170,17 @@ abstract class BaseVideoWidgetState<T extends BaseVideoWidget> extends State<T> 
 
           await _controller!.initialize();
 
-          if (!mounted) return;
+          if (!mounted || _isDisposing) {
+            _controller?.dispose();
+            _controller = null;
+            return;
+          }
 
           _controller!.setLooping(false);
           _controller!.addListener(_onPlayerStateChanged);
           widget.onControllerReady(_controller);
+
+          if (!mounted || _isDisposing) return;
 
           setState(() {
             _isInitializing = false;
@@ -179,14 +194,14 @@ abstract class BaseVideoWidgetState<T extends BaseVideoWidget> extends State<T> 
       }
 
       // Standard retry logic for other errors
-      if (_retryCount < _maxRetries && mounted) {
+      if (_retryCount < _maxRetries && mounted && !_isDisposing) {
         _retryCount++;
         print('Retrying video initialization (attempt $_retryCount)...');
 
         // Wait a bit before retrying
         await Future.delayed(const Duration(milliseconds: 500));
 
-        if (mounted) {
+        if (mounted && !_isDisposing) {
           _initializePlayer();
           return;
         }
@@ -204,25 +219,37 @@ abstract class BaseVideoWidgetState<T extends BaseVideoWidget> extends State<T> 
 
   /// Handle player state changes
   void _onPlayerStateChanged() {
-    if (!mounted || _controller == null) return;
+    if (!mounted || _controller == null || _isDisposing) return;
 
-    final isPlaying = _controller!.value.isPlaying;
-    if (_isPlaying != isPlaying) {
-      setState(() {
-        _isPlaying = isPlaying;
-      });
-      _updateStream.add(isPlaying);
+    try {
+      final isPlaying = _controller!.value.isPlaying;
+      if (_isPlaying != isPlaying) {
+        if (mounted && !_isDisposing) {
+          setState(() {
+            _isPlaying = isPlaying;
+          });
+          _updateStream.add(isPlaying);
+        }
+      }
+    } catch (e) {
+      // Ignore errors from disposed controller
+      print('Error in player state change: $e');
     }
   }
 
   /// Dispose controller safely
   void _disposeController() {
     if (_controller != null) {
-      final controller = _controller!;
-      _controller = null;
-      controller.removeListener(_onPlayerStateChanged);
-      widget.onControllerDispose();
-      controller.dispose();
+      try {
+        final controller = _controller!;
+        _controller = null;
+        _isPlayerInitialized = false;
+        controller.removeListener(_onPlayerStateChanged);
+        widget.onControllerDispose();
+        controller.dispose();
+      } catch (e) {
+        print('Error disposing controller: $e');
+      }
     }
   }
 
@@ -256,21 +283,31 @@ abstract class BaseVideoWidgetState<T extends BaseVideoWidget> extends State<T> 
 
   /// Handle play/pause button tap
   Future<void> onPlayTap() async {
+    if (_isDisposing || !mounted) return;
+
     // Initialize player if not already initialized
     if (!_isPlayerInitialized && !_isInitializing) {
       await _initializePlayer();
     }
 
-    if (_controller == null || !_controller!.value.isInitialized) return;
+    if (!mounted || _isDisposing || _controller == null || !_controller!.value.isInitialized) return;
 
     try {
       if (_isPlaying) {
-        await _controller!.pause();
-        await widget.onPlay(null);
+        if (!_isDisposing && _controller != null) {
+          await _controller!.pause();
+        }
+        if (!_isDisposing && mounted) {
+          await widget.onPlay(null);
+        }
       } else {
-        await widget.onPlay(_controller);
-        await _controller!.seekTo(Duration.zero);
-        await _controller!.play();
+        if (!_isDisposing && mounted) {
+          await widget.onPlay(_controller);
+        }
+        if (!_isDisposing && _controller != null) {
+          await _controller!.seekTo(Duration.zero);
+          await _controller!.play();
+        }
       }
     } catch (e) {
       print('Error toggling playback: $e');
@@ -292,6 +329,10 @@ abstract class BaseVideoWidgetState<T extends BaseVideoWidget> extends State<T> 
 
   /// Build video widget with player
   Widget buildVideoWidget() {
+    if (_controller == null || _isDisposing) {
+      return buildPlaceholderWidget();
+    }
+
     // For web, use image aspect ratio if available, otherwise use video's aspect ratio
     // For mobile, always use video's aspect ratio
     double aspectRatio;
@@ -323,17 +364,67 @@ abstract class BaseVideoWidgetState<T extends BaseVideoWidget> extends State<T> 
         ),
       );
     } else {
-      // Mobile: Keep original simple structure
-      return AspectRatio(
-        aspectRatio: aspectRatio,
+      // Mobile: the clip keeps its own shape (landscape or portrait). Tall
+      // clips are capped in height and centred, never cropped or filled.
+      final videoAspectRatio = _controller!.value.aspectRatio == 0 ? 16 / 9 : _controller!.value.aspectRatio;
+      return _naturalFrame(
+        aspectRatio: videoAspectRatio,
         child: Stack(
+          fit: StackFit.expand,
           children: [
             VideoPlayer(_controller!),
             buildPlayPauseOverlay(),
+            Positioned(left: 0, right: 0, bottom: 0, child: buildProgressLine()),
           ],
         ),
       );
     }
+  }
+
+  /// Sizes a clip at its own aspect ratio, full width, at most 70% of the
+  /// screen tall.
+  Widget _naturalFrame({required double aspectRatio, required Widget child}) {
+    final maxHeight = MediaQuery.of(context).size.height * 0.7;
+    return Center(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxHeight: maxHeight),
+        child: AspectRatio(
+          aspectRatio: aspectRatio,
+          child: ClipRRect(borderRadius: BorderRadius.circular(AppTheme.mediaCardRadius), child: child),
+        ),
+      ),
+    );
+  }
+
+  /// Cached thumbnail of the clip (first frame made by the server).
+  Widget buildThumbnail() {
+    final url = widget.item.imageUrl;
+    if (url == null || url.isEmpty) return Container(color: AppTheme.surfaceDark);
+    return CachedNetworkImage(
+      imageUrl: url,
+      fit: BoxFit.cover,
+      fadeInDuration: const Duration(milliseconds: 120),
+      placeholder: (context, url) => Container(color: AppTheme.surfaceDark),
+      errorWidget: (context, url, error) => Container(color: AppTheme.surfaceDark),
+    );
+  }
+
+  /// Thin progress line along the bottom edge of the video (YouTube style).
+  Widget buildProgressLine() {
+    if (_controller == null || _isDisposing) return const SizedBox.shrink();
+    return ValueListenableBuilder<VideoPlayerValue>(
+      valueListenable: _controller!,
+      builder: (context, value, child) {
+        final ms = value.duration.inMilliseconds;
+        if (ms <= 0 || (!value.isPlaying && value.position == Duration.zero)) return const SizedBox(height: 3);
+        return LinearProgressIndicator(
+          value: (value.position.inMilliseconds / ms).clamp(0.0, 1.0),
+          minHeight: 3,
+          backgroundColor: Colors.white24,
+          valueColor: const AlwaysStoppedAnimation<Color>(AppTheme.accent),
+        );
+      },
+    );
   }
 
   /// Build play/pause overlay
@@ -351,18 +442,7 @@ abstract class BaseVideoWidgetState<T extends BaseVideoWidget> extends State<T> 
                   child: AnimatedOpacity(
                     duration: const Duration(milliseconds: 300),
                     opacity: _isPlaying ? 0.0 : 1.0,
-                    child: Container(
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(20),
-                        color: AppTheme.primaryDark.withValues(alpha: 0.6),
-                      ),
-                      padding: const EdgeInsets.all(8),
-                      child: Icon(
-                        Icons.play_arrow_rounded,
-                        color: AppTheme.accentCyan,
-                        size: 32,
-                      ),
-                    ),
+                    child: _buildPlayBadge(),
                   ),
                 ),
               ],
@@ -370,6 +450,20 @@ abstract class BaseVideoWidgetState<T extends BaseVideoWidget> extends State<T> 
           },
         ),
       ),
+    );
+  }
+
+  Widget _buildPlayBadge({bool loading = false}) {
+    return Container(
+      width: 52,
+      height: 52,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: Colors.black.withValues(alpha: 0.45),
+      ),
+      child: loading
+          ? const CupertinoActivityIndicator(color: AppTheme.white, radius: 12)
+          : const Icon(Icons.play_arrow_rounded, color: AppTheme.white, size: 34),
     );
   }
 
@@ -422,7 +516,7 @@ abstract class BaseVideoWidgetState<T extends BaseVideoWidget> extends State<T> 
               ),
               Center(
                 child: const CupertinoActivityIndicator(
-                  color: AppTheme.accentCyan,
+                  color: AppTheme.accent,
                   radius: 16,
                 ),
               ),
@@ -475,12 +569,12 @@ abstract class BaseVideoWidgetState<T extends BaseVideoWidget> extends State<T> 
               Center(
                 child: _isInitializing
                     ? const CupertinoActivityIndicator(
-                        color: AppTheme.accentCyan,
+                        color: AppTheme.accent,
                         radius: 16,
                       )
                     : Icon(
                         Icons.play_arrow_rounded,
-                        color: AppTheme.accentCyan,
+                        color: AppTheme.accent,
                         size: 40,
                       ),
               ),
@@ -489,27 +583,43 @@ abstract class BaseVideoWidgetState<T extends BaseVideoWidget> extends State<T> 
         ),
       );
     } else {
-      // For mobile or when no image URL, show default placeholder
-      return AspectRatio(
-        aspectRatio: 16 / 9,
-        child: Stack(
-          children: [
-            Container(
-              color: AppTheme.primaryDark,
+      // Mobile: the thumbnail at its own size with a play badge (spinner
+      // while the player loads).
+      final url = widget.item.imageUrl;
+      if (url == null || url.isEmpty) {
+        return _naturalFrame(
+          aspectRatio: 16 / 9,
+          child: Container(
+            color: AppTheme.surfaceDark,
+            child: Center(child: _buildPlayBadge(loading: _isInitializing)),
+          ),
+        );
+      }
+      return CachedNetworkImage(
+        imageUrl: url,
+        fadeInDuration: const Duration(milliseconds: 120),
+        imageBuilder: (context, imageProvider) {
+          return _ThumbnailFrame(
+            image: imageProvider,
+            frameBuilder: (aspectRatio) => _naturalFrame(
+              aspectRatio: aspectRatio,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  Image(image: imageProvider, fit: BoxFit.cover),
+                  Center(child: _buildPlayBadge(loading: _isInitializing)),
+                ],
+              ),
             ),
-            Center(
-              child: _isInitializing
-                  ? const CupertinoActivityIndicator(
-                      color: AppTheme.white,
-                      radius: 16,
-                    )
-                  : Icon(
-                      Icons.play_arrow_rounded,
-                      color: AppTheme.accentCyan,
-                      size: 40,
-                    ),
-            ),
-          ],
+          );
+        },
+        placeholder: (context, url) => _naturalFrame(aspectRatio: 16 / 9, child: Container(color: AppTheme.surfaceDark)),
+        errorWidget: (context, url, error) => _naturalFrame(
+          aspectRatio: 16 / 9,
+          child: Container(
+            color: AppTheme.surfaceDark,
+            child: Center(child: _buildPlayBadge(loading: _isInitializing)),
+          ),
         ),
       );
     }
@@ -541,13 +651,13 @@ abstract class BaseVideoWidgetState<T extends BaseVideoWidget> extends State<T> 
           Expanded(
             child: SliderTheme(
               data: SliderThemeData(
-                activeTrackColor: AppTheme.accentCyan,
+                activeTrackColor: AppTheme.accent,
                 inactiveTrackColor: AppTheme.dividerDark,
-                thumbColor: AppTheme.accentCyan,
+                thumbColor: AppTheme.accent,
                 thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 5),
                 trackHeight: 3,
                 overlayShape: const RoundSliderOverlayShape(overlayRadius: 12),
-                overlayColor: AppTheme.accentCyan.withValues(alpha: 0.1),
+                overlayColor: AppTheme.accent.withValues(alpha: 0.1),
               ),
               child: Slider(
                 value: progress.clamp(0.0, 1.0),
@@ -577,7 +687,7 @@ abstract class BaseVideoWidgetState<T extends BaseVideoWidget> extends State<T> 
   }
 
   Widget buildSeekBar() {
-    if (_controller == null || !_controller!.value.isInitialized) {
+    if (_controller == null || !_controller!.value.isInitialized || _isDisposing) {
       return _buildSeekBarPlaceholder();
     }
     return ValueListenableBuilder<VideoPlayerValue>(
@@ -592,9 +702,11 @@ abstract class BaseVideoWidgetState<T extends BaseVideoWidget> extends State<T> 
           duration: duration,
           onChanged: _isValidDuration(duration)
               ? (val) {
-                  _controller!.seekTo(Duration(
-                    milliseconds: (val * duration.inMilliseconds).round(),
-                  ));
+                  if (!_isDisposing && _controller != null) {
+                    _controller!.seekTo(Duration(
+                      milliseconds: (val * duration.inMilliseconds).round(),
+                    ));
+                  }
                 }
               : null,
         );
@@ -747,5 +859,55 @@ abstract class BaseVideoWidgetState<T extends BaseVideoWidget> extends State<T> 
   void showHelpUsModal() {
     closeKeyboard(context);
     showModal(context, HelpUsModal(widget.appBloc, widget.item));
+  }
+}
+
+
+/// Resolves an image's real width/height so the thumbnail frame can use the
+/// clip's own aspect ratio (no letterbox, no crop).
+class _ThumbnailFrame extends StatefulWidget {
+  final ImageProvider image;
+  final Widget Function(double aspectRatio) frameBuilder;
+
+  const _ThumbnailFrame({required this.image, required this.frameBuilder});
+
+  @override
+  State<_ThumbnailFrame> createState() => _ThumbnailFrameState();
+}
+
+class _ThumbnailFrameState extends State<_ThumbnailFrame> {
+  static final Map<Object, double> _ratioCache = {};
+  double? _aspectRatio;
+  ImageStream? _stream;
+  ImageStreamListener? _listener;
+
+  @override
+  void initState() {
+    super.initState();
+    _aspectRatio = _ratioCache[widget.image];
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_aspectRatio != null) return;
+    _stream = widget.image.resolve(createLocalImageConfiguration(context));
+    _listener = ImageStreamListener((info, _) {
+      final ratio = info.image.width / info.image.height;
+      _ratioCache[widget.image] = ratio;
+      if (mounted) setState(() => _aspectRatio = ratio);
+    });
+    _stream!.addListener(_listener!);
+  }
+
+  @override
+  void dispose() {
+    if (_listener != null) _stream?.removeListener(_listener!);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return widget.frameBuilder(_aspectRatio ?? 16 / 9);
   }
 }

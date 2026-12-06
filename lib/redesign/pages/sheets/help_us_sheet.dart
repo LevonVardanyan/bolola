@@ -169,7 +169,7 @@ class _HelpUsModalState extends State<HelpUsModal> {
                         children: [
                           Icon(
                             Icons.search_rounded,
-                            color: AppTheme.accentCyan,
+                            color: AppTheme.accent,
                             size: 20,
                           ),
                           const SizedBox(width: 8),
@@ -207,7 +207,7 @@ class _HelpUsModalState extends State<HelpUsModal> {
                           ),
                           focusedBorder: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(8),
-                            borderSide: BorderSide(color: AppTheme.accentCyan, width: 2),
+                            borderSide: BorderSide(color: AppTheme.accent, width: 2),
                           ),
                           contentPadding: const EdgeInsets.all(12),
                         ),
@@ -218,7 +218,7 @@ class _HelpUsModalState extends State<HelpUsModal> {
                         child: ElevatedButton(
                           onPressed: _isLoadingKeyword ? null : _sendKeywordSuggestion,
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: AppTheme.accentCyan,
+                            backgroundColor: AppTheme.accent,
                             foregroundColor: Colors.black,
                             padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
                             shape: RoundedRectangleBorder(

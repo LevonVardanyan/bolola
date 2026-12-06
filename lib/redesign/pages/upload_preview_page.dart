@@ -157,7 +157,7 @@ class _UploadPreviewPageState extends State<UploadPreviewPage> {
     final progress = _currentProgress;
     if (progress == null) {
       return const Center(
-          child: CircularProgressIndicator(color: AppTheme.accentCyan));
+          child: CircularProgressIndicator(color: AppTheme.accent));
     }
 
     IconData stepIcon;
@@ -165,7 +165,7 @@ class _UploadPreviewPageState extends State<UploadPreviewPage> {
     switch (progress.step) {
       case UploadStep.copyingFiles:
         stepIcon = Icons.file_copy;
-        stepColor = AppTheme.accentCyan;
+        stepColor = AppTheme.accent;
         break;
       case UploadStep.convertingAudio:
         stepIcon = Icons.audiotrack;
@@ -177,7 +177,7 @@ class _UploadPreviewPageState extends State<UploadPreviewPage> {
         break;
       case UploadStep.uploadingVideos:
         stepIcon = Icons.videocam;
-        stepColor = AppTheme.accentCyan;
+        stepColor = AppTheme.accent;
         break;
       case UploadStep.uploadingAudios:
         stepIcon = Icons.music_note;
@@ -352,7 +352,7 @@ class _UploadPreviewPageState extends State<UploadPreviewPage> {
                 children: [
                   Text('#${index + 1}',
                       style: const TextStyle(
-                          color: AppTheme.accentCyan,
+                          color: AppTheme.accent,
                           fontSize: 11,
                           fontWeight: FontWeight.bold)),
                   const SizedBox(width: 6),
@@ -473,7 +473,7 @@ class _UploadPreviewPageState extends State<UploadPreviewPage> {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(6),
-          borderSide: const BorderSide(color: AppTheme.accentCyan),
+          borderSide: const BorderSide(color: AppTheme.accent),
         ),
       ),
     );

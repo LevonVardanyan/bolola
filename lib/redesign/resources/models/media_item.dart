@@ -23,6 +23,14 @@ class MediaItem {
   int? ordering;
   List<String>? suggestedKeywords;
 
+  /// Search forms built from the title only (not serialized). Title matches rank above keyword matches.
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  List<String> titleKeywords = [];
+
+  /// Search forms built from relatedKeywords (not serialized). Lowest search tier.
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  List<String> relatedSearchKeywords = [];
+
   MediaItem({
     this.keywords,
     this.relatedKeywords,

@@ -247,29 +247,26 @@ class _HomePageRouteState extends State<HomePageRoute> with TickerProviderStateM
   }
 
   Widget _buildBottomNavigationBar() {
-    const double navBarHeight = 72.0;
-    const double topRadius = 16.0;
+    final double bottomInset = MediaQuery.of(context).padding.bottom;
 
     return Container(
-      height: navBarHeight,
+      height: 56 + bottomInset,
+      padding: EdgeInsets.only(bottom: bottomInset),
       decoration: const BoxDecoration(
-        color: AppTheme.surfaceDark,
-        borderRadius: BorderRadius.only(
-          topLeft: Radius.circular(topRadius),
-          topRight: Radius.circular(topRadius),
-        ),
+        color: AppTheme.primaryDark,
+        border: Border(top: BorderSide(color: AppTheme.dividerDark, width: 0.5)),
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 8.0),
         child: Padding(
-          padding: const EdgeInsets.only(top: 8.0),
+          padding: EdgeInsets.zero,
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               _buildNavItem(
                 index: 0,
-                activeIcon: Icons.category_rounded,
-                inactiveIcon: Icons.category_outlined,
+                activeIcon: Icons.home_rounded,
+                inactiveIcon: Icons.home_outlined,
                 label: '\u0532\u0578\u056C\u0578\u0580\u0568',
                 isSelected: selectedPageIndex == 0,
               ),
@@ -282,8 +279,8 @@ class _HomePageRouteState extends State<HomePageRoute> with TickerProviderStateM
               ),
               _buildNavItem(
                 index: 2,
-                activeIcon: Icons.bar_chart_rounded,
-                inactiveIcon: Icons.bar_chart_rounded,
+                activeIcon: Icons.local_fire_department_rounded,
+                inactiveIcon: Icons.local_fire_department_outlined,
                 label: '\u0539\u0578\u0583',
                 isSelected: selectedPageIndex == 2,
               ),
@@ -304,7 +301,7 @@ class _HomePageRouteState extends State<HomePageRoute> with TickerProviderStateM
     const double iconSize = 26.0;
     const double labelFontSize = 11.0;
     const double containerHeight = 56.0;
-    const Color activeColor = AppTheme.accentCyan;
+    const Color activeColor = AppTheme.textPrimary;
     const Color inactiveColor = AppTheme.textSecondary2;
     final Color iconColor = isSelected ? activeColor : inactiveColor;
 
@@ -319,10 +316,7 @@ class _HomePageRouteState extends State<HomePageRoute> with TickerProviderStateM
             curve: Curves.easeInOut,
             height: containerHeight,
             decoration: BoxDecoration(
-              color: isSelected
-                  ? activeColor.withValues(alpha: 0.15)
-                  : Colors.transparent,
-              borderRadius: BorderRadius.circular(16),
+              color: Colors.transparent,
             ),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
@@ -560,7 +554,7 @@ class _HomePageRouteState extends State<HomePageRoute> with TickerProviderStateM
                                   height: 16,
                                   child: CircularProgressIndicator(
                                     strokeWidth: 2,
-                                    valueColor: AlwaysStoppedAnimation<Color>(AppTheme.accentCyan),
+                                    valueColor: AlwaysStoppedAnimation<Color>(AppTheme.accent),
                                   ),
                                 ),
                             ],
@@ -668,13 +662,13 @@ class _HomePageRouteState extends State<HomePageRoute> with TickerProviderStateM
                     Container(
                       padding: EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                       decoration: BoxDecoration(
-                        color: AppTheme.accentCyan.withValues(alpha: 0.2),
+                        color: AppTheme.accent.withValues(alpha: 0.2),
                         borderRadius: BorderRadius.circular(4),
                       ),
                       child: Text(
                         'Admin',
                         style: TextStyle(
-                          color: AppTheme.accentCyan,
+                          color: AppTheme.accent,
                           fontSize: 10,
                           fontWeight: FontWeight.w500,
                         ),
@@ -691,13 +685,13 @@ class _HomePageRouteState extends State<HomePageRoute> with TickerProviderStateM
                     child: Container(
                       padding: EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                       decoration: BoxDecoration(
-                        border: Border.all(color: AppTheme.accentCyan, width: 1),
+                        border: Border.all(color: AppTheme.accent, width: 1),
                         borderRadius: BorderRadius.circular(6),
                       ),
                       child: Text(
                         'Sign Out',
                         style: TextStyle(
-                          color: AppTheme.accentCyan,
+                          color: AppTheme.accent,
                           fontSize: 14,
                           fontWeight: FontWeight.w500,
                         ),
@@ -734,13 +728,13 @@ class _HomePageRouteState extends State<HomePageRoute> with TickerProviderStateM
           child: Container(
             padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             decoration: BoxDecoration(
-              border: Border.all(color: AppTheme.accentCyan, width: 1),
+              border: Border.all(color: AppTheme.accent, width: 1),
               borderRadius: BorderRadius.circular(6),
             ),
             child: Text(
               'Մուտք / Գրանցում',
               style: TextStyle(
-                color: AppTheme.accentCyan,
+                color: AppTheme.accent,
                 fontSize: 14,
                 fontWeight: FontWeight.w500,
               ),

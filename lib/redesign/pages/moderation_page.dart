@@ -73,7 +73,7 @@ class _ModerationRouteState extends State<ModerationRoute> {
                             child: const Icon(
                               Icons.keyboard_arrow_left_rounded,
                               size: 28,
-                              color: AppTheme.accentCyan,
+                              color: AppTheme.accent,
                             ),
                           ),
                         ),

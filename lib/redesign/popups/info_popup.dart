@@ -63,14 +63,14 @@ class InfoPopup extends StatelessWidget {
                   child: Container(
                     height: 44,
                     decoration: BoxDecoration(
-                      color: AppTheme.accentCyan.withValues(alpha: 0.1),
+                      color: AppTheme.accent.withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: const Center(
                       child: Text(
                         'Լավ',
                         style: TextStyle(
-                          color: AppTheme.accentCyan,
+                          color: AppTheme.accent,
                           fontSize: 16,
                           fontWeight: FontWeight.w600,
                         ),

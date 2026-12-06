@@ -76,162 +76,111 @@ class MediaGroupWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const size = 160.0;
+    const double size = 76.0;
     MediaGroup? group = findGroupByAlias(groupAlias, categoryAlias);
-    bool isGroupEmpty = medias?.isGroupEmpty(group) == true;
+    final bool isNew = group != null && (group.isNewGroup ?? 0) == 1;
+    final bool isLoading = medias?.isGroupEmpty(group) == true && group?.items == null;
+    final String iconUrl = group?.iconUrl ?? "";
+
+    Widget avatar = Container(
+      width: size,
+      height: size,
+      decoration: const BoxDecoration(shape: BoxShape.circle, color: AppTheme.cardDark),
+      clipBehavior: Clip.antiAlias,
+      child: iconUrl.isEmpty
+          ? const Center(child: CupertinoActivityIndicator(color: AppTheme.textSecondary2))
+          : CachedNetworkImage(
+              imageUrl: iconUrl,
+              fit: BoxFit.cover,
+              placeholder: (context, url) => Container(color: AppTheme.cardDark),
+              errorWidget: (context, url, error) => const Icon(Icons.movie_outlined, color: AppTheme.textSecondary2),
+            ),
+    );
+
+    // New groups get a gradient ring, like a story that hasn't been seen.
+    avatar = Container(
+      padding: const EdgeInsets.all(2.5),
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        gradient: isNew ? AppTheme.accentGradient : null,
+        color: isNew ? null : AppTheme.dividerDark,
+      ),
+      child: Container(
+        padding: const EdgeInsets.all(2),
+        decoration: const BoxDecoration(shape: BoxShape.circle, color: AppTheme.primaryDark),
+        child: avatar,
+      ),
+    );
+
     return InkWell(
       onTap: onClick,
-      child: Container(
-        height: 220,
+      borderRadius: BorderRadius.circular(12),
+      child: SizedBox(
+        width: 90,
+        height: 128,
         child: Column(
           mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Stack(
+              clipBehavior: Clip.none,
               alignment: Alignment.center,
               children: [
-                group?.iconUrl?.isEmpty == true || group == null
-                    ? Container(
-                        color: AppTheme.cardDark,
-                        width: size,
-                        height: size,
-                        child: Center(
-                          child: CupertinoActivityIndicator(
-                            color: AppTheme.blue900,
-                          ),
-                        ))
-                    : ClipRRect(
-                        borderRadius: BorderRadius.circular(8.0),
-                        child: Container(
-                          width: size,
-                          height: size,
-                          child: CachedNetworkImage(
-                            imageUrl: group?.iconUrl ?? "",
-                            fit: BoxFit.cover,
-                            placeholder: (context, url) => Container(
-                              color: AppTheme.cardDark,
-                              child: Center(
-                                child: CupertinoActivityIndicator(
-                                  color: AppTheme.accentCyan,
-                                ),
-                              ),
-                            ),
-                            errorWidget: (context, url, error) => Container(
-                              color: AppTheme.cardDark,
-                              child: Center(
-                                child: Icon(
-                                  Icons.error_outline,
-                                  color: AppTheme.textSecondary2,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                if (isGroupEmpty && group?.items == null)
-                  Container(
-                    color: Colors.black45,
-                    width: size,
-                    height: size,
-                    child: CupertinoActivityIndicator(
-                      color: AppTheme.white,
-                    ),
-                  ),
-                if (group != null && (group.isNewGroup ?? 0) == 1)
+                avatar,
+                if (isLoading)
+                  const Positioned.fill(child: Center(child: CupertinoActivityIndicator(color: AppTheme.white))),
+                if (isNew)
                   Positioned(
-                    top: 8,
-                    left: 8,
+                    bottom: -4,
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
                       decoration: BoxDecoration(
-                        gradient: const LinearGradient(
-                          colors: [
-                            Color(0xFFFF6B9D),
-                            Color(0xFFC239B3),
-                          ],
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                        ),
-                        borderRadius: BorderRadius.circular(12),
-                        boxShadow: [
-                          BoxShadow(
-                            color: const Color(0xFFFF6B9D).withOpacity(0.4),
-                            blurRadius: 8,
-                            offset: const Offset(0, 2),
-                          ),
-                        ],
+                        gradient: AppTheme.accentGradient,
+                        borderRadius: BorderRadius.circular(6),
+                        border: Border.all(color: AppTheme.primaryDark, width: 1.5),
                       ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: const [
-                          Icon(
-                            Icons.fiber_new,
-                            color: Colors.white,
-                            size: 16,
-                          ),
-                          SizedBox(width: 3),
-                          Text(
-                            'NEW',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 11,
-                              fontWeight: FontWeight.bold,
-                              letterSpacing: 1.1,
-                            ),
-                          ),
-                        ],
+                      child: const Text(
+                        'ՆՈՐ',
+                        style: TextStyle(color: Colors.white, fontSize: 9.5, fontWeight: FontWeight.w700),
                       ),
                     ),
                   ),
                 if (isAdminUser && group != null)
                   Positioned(
-                    top: 4,
-                    right: 4,
+                    top: -4,
+                    right: -6,
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        GestureDetector(
-                          onTap: () => _handleEditGroup(context, group),
-                          child: Container(
-                            padding: const EdgeInsets.all(4),
-                            decoration: BoxDecoration(
-                              color: Colors.black54,
-                              borderRadius: BorderRadius.circular(4),
-                            ),
-                            child: const Icon(Icons.edit_outlined, color: AppTheme.accentCyan, size: 18),
-                          ),
-                        ),
-                        const SizedBox(width: 4),
-                        GestureDetector(
-                          onTap: () => _confirmDeleteGroup(context, group),
-                          child: Container(
-                            padding: const EdgeInsets.all(4),
-                            decoration: BoxDecoration(
-                              color: Colors.black54,
-                              borderRadius: BorderRadius.circular(4),
-                            ),
-                            child: const Icon(Icons.delete_outline, color: AppTheme.accentMagenta, size: 18),
-                          ),
-                        ),
+                        _adminButton(Icons.edit_outlined, AppTheme.textPrimary, () => _handleEditGroup(context, group)),
+                        const SizedBox(width: 2),
+                        _adminButton(Icons.delete_outline, AppTheme.accent, () => _confirmDeleteGroup(context, group)),
                       ],
                     ),
                   ),
               ],
             ),
-            SizedBox(
-              height: 2,
+            const SizedBox(height: 8),
+            Text(
+              group?.name ?? "",
+              textAlign: TextAlign.center,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(color: AppTheme.textPrimary, fontSize: 12.5, fontWeight: FontWeight.w500, height: 1.2),
             ),
-            SizedBox(
-              width: size,
-              child: Text(
-                (group?.name ?? "") + " (${group?.items?.length ?? 0})",
-                style: AppTheme.groupNameStyle,
-              ),
-            )
           ],
         ),
       ),
     );
   }
-}
 
+  Widget _adminButton(IconData icon, Color color, VoidCallback onTap) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.all(3),
+        decoration: const BoxDecoration(color: Colors.black87, shape: BoxShape.circle),
+        child: Icon(icon, color: color, size: 15),
+      ),
+    );
+  }
+}

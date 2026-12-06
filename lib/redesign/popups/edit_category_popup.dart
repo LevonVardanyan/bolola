@@ -112,7 +112,7 @@ class _EditCategoryPopupState extends State<EditCategoryPopup> {
                 ElevatedButton(
                   onPressed: _isLoading ? null : _updateCategory,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppTheme.accentCyan,
+                    backgroundColor: AppTheme.accent,
                     foregroundColor: AppTheme.primaryDark,
                     shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(8)),
@@ -159,7 +159,7 @@ class _EditCategoryPopupState extends State<EditCategoryPopup> {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(8),
-          borderSide: const BorderSide(color: AppTheme.accentCyan),
+          borderSide: const BorderSide(color: AppTheme.accent),
         ),
         contentPadding:
             const EdgeInsets.symmetric(horizontal: 12, vertical: 10),

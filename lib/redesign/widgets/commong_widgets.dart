@@ -322,9 +322,9 @@ class SearchWidgetState extends State<SearchWidget> {
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: 36,
+      height: 40,
       child: Padding(
-        padding: const EdgeInsets.only(left: 16, right: 16),
+        padding: EdgeInsets.only(left: widget.backClick != null ? 4 : 12, right: 12),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.center,
@@ -336,18 +336,20 @@ class SearchWidgetState extends State<SearchWidget> {
                       onTap: () {
                         widget.backClick?.call();
                       },
-                      child: Icon(
-                        Icons.arrow_back_ios,
-                        color: AppTheme.white,
+                      customBorder: const CircleBorder(),
+                      child: const SizedBox(
+                        width: 40,
+                        height: 40,
+                        child: Icon(Icons.arrow_back_ios_new_rounded, color: AppTheme.textPrimary, size: 22),
                       ),
                     ),
                   )
                 : Container(),
             Expanded(
               child: Container(
-                decoration: BoxDecoration(color: AppTheme.actionBarColor, borderRadius: BorderRadius.circular(10)),
+                decoration: BoxDecoration(color: AppTheme.cardDark, borderRadius: BorderRadius.circular(20)),
                 child: Container(
-                  decoration: BoxDecoration(color: Colors.white12, borderRadius: BorderRadius.circular(10)),
+                  padding: const EdgeInsets.only(left: 6),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.center,
@@ -400,7 +402,7 @@ class SearchWidgetState extends State<SearchWidget> {
                                   },
                                   child: Icon(
                                     Icons.close_rounded,
-                                    color: AppTheme.accentCyan,
+                                    color: AppTheme.accent,
                                     size: 24,
                                   )),
                             )

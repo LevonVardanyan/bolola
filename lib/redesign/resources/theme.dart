@@ -46,18 +46,24 @@ class AppTheme {
 
   static const Color transparent = Color(0x00000000);
 
-  // ===== Media Palette (synced from audio_mixer_web_admin) =====
-  static const Color primaryDark = Color(0xFF0D0D1A);
-  static const Color surfaceDark = Color(0xFF151528);
-  static const Color cardDark = Color(0xFF1C1C35);
-  static const Color accentCyan = Color(0xFF00D9FF);
-  static const Color accentMagenta = Color(0xFFFF006E);
+  // ===== Media Palette (dark, short-video style) =====
+  static const Color primaryDark = Color(0xFF0B0B0D);
+  static const Color surfaceDark = Color(0xFF141417);
+  static const Color cardDark = Color(0xFF1D1D22);
+  static const Color accent = Color(0xFFFE2C55);
+  static const Color accentCyan = Color(0xFF25F4EE);
+  static const Color accentMagenta = Color(0xFFFE2C55);
   static const Color accentPurple = Color(0xFF8B5CF6);
   static const Color accentGreen = Color(0xFF00F5A0);
   static const Color accentOrange = Color(0xFFFF9F1C);
-  static const Color textPrimary = Color(0xFFF0F0F5);
-  static const Color textSecondary2 = Color(0xFF9090A8);
-  static const Color dividerDark = Color(0xFF2A2A45);
+  static const Color textPrimary = Color(0xFFF5F5F7);
+  static const Color textSecondary2 = Color(0xFF9B9BA3);
+  static const Color dividerDark = Color(0xFF26262C);
+  static const LinearGradient accentGradient = LinearGradient(
+    colors: [accent, Color(0xFFFF7A45)],
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+  );
 
   static const Color textColorAlpha50 = Color(0x7f202945);
 
@@ -257,11 +263,12 @@ class AppTheme {
   static const TextStyle mediaItemTitleStyle = TextStyle(
     color: textPrimary,
     fontSize: 15,
-    fontWeight: FontWeight.w500,
+    height: 1.3,
+    fontWeight: FontWeight.w600,
   );
   static const TextStyle mediaItemSubtitleStyle = TextStyle(
     color: textSecondary2,
-    fontSize: 13,
+    fontSize: 12.5,
     fontWeight: FontWeight.w400,
   );
   static const TextStyle mediaItemDurationStyle = TextStyle(

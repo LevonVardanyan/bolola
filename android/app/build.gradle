@@ -47,8 +47,8 @@ android {
         applicationId "com.armenia.famousstatements"
         minSdkVersion 24
         targetSdkVersion 35
-        versionCode 69
-        versionName '2.3.5'
+        versionCode 70
+        versionName '2.3.6'
     }
     signingConfigs {
         release {
@@ -70,6 +70,10 @@ android {
     dexOptions {
         jumboMode = true
     }
+    
+    ndkVersion '27.0.12077973'
+    ndkPath "/Users/lyovon/Library/Android/sdk/ndk/27.0.12077973"
+    
     namespace 'com.armenia.politicsstatements'
 
     buildTypes {

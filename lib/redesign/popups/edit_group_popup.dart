@@ -149,7 +149,7 @@ class _EditGroupPopupState extends State<EditGroupPopup> {
                 Switch(
                   value: _isNewGroup,
                   onChanged: (v) => setState(() => _isNewGroup = v),
-                  activeColor: AppTheme.accentCyan,
+                  activeColor: AppTheme.accent,
                 ),
                 const SizedBox(width: 8),
                 const Text('Mark as New', style: AppTheme.mediaItemTitleStyle),
@@ -176,7 +176,7 @@ class _EditGroupPopupState extends State<EditGroupPopup> {
                       ? null
                       : _updateGroup,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppTheme.accentCyan,
+                    backgroundColor: AppTheme.accent,
                     foregroundColor: AppTheme.primaryDark,
                     shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(8)),
@@ -236,7 +236,7 @@ class _EditGroupPopupState extends State<EditGroupPopup> {
                       : 'Choose JPG'),
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppTheme.surfaceDark,
-                foregroundColor: AppTheme.accentCyan,
+                foregroundColor: AppTheme.accent,
                 side: const BorderSide(color: AppTheme.dividerDark),
                 shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(8)),
@@ -286,7 +286,7 @@ class _EditGroupPopupState extends State<EditGroupPopup> {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(8),
-          borderSide: const BorderSide(color: AppTheme.accentCyan),
+          borderSide: const BorderSide(color: AppTheme.accent),
         ),
         contentPadding:
             const EdgeInsets.symmetric(horizontal: 12, vertical: 10),

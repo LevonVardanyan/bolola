@@ -73,7 +73,7 @@ class _MediaGroupRouteState extends State<MediaGroupRoute> with TickerProviderSt
           floatingActionButton: isAdminUser
               ? FloatingActionButton.extended(
                   onPressed: _pickAndPreviewFiles,
-                  backgroundColor: AppTheme.accentCyan,
+                  backgroundColor: AppTheme.accent,
                   foregroundColor: AppTheme.primaryDark,
                   icon: const Icon(Icons.add),
                   label: const Text('Add Files'),

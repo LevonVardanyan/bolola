@@ -33,7 +33,7 @@ class _AboutRouteState extends State<AboutRoute> {
               child: IconButton(
                 icon: const Icon(
                   Icons.arrow_back_rounded,
-                  color: AppTheme.accentCyan,
+                  color: AppTheme.accent,
                   size: 20,
                 ),
                 padding: EdgeInsets.zero,

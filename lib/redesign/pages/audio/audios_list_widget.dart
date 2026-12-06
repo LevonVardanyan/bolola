@@ -257,7 +257,7 @@ class _AudioItemWidgetState extends State<AudioItemWidget> {
           borderRadius: BorderRadius.circular(AppTheme.mediaCardRadius),
           border: Border.all(
             color: _isCurrentItem
-                ? AppTheme.accentCyan.withValues(alpha: 0.3)
+                ? AppTheme.accent.withValues(alpha: 0.3)
                 : AppTheme.dividerDark,
             width: 1,
           ),
@@ -307,10 +307,10 @@ class _AudioItemWidgetState extends State<AudioItemWidget> {
         width: 44,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          color: AppTheme.accentCyan.withValues(alpha: 0.1),
+          color: AppTheme.accent.withValues(alpha: 0.1),
         ),
         child: const Center(
-          child: CupertinoActivityIndicator(color: AppTheme.accentCyan),
+          child: CupertinoActivityIndicator(color: AppTheme.accent),
         ),
       );
     }
@@ -320,13 +320,13 @@ class _AudioItemWidgetState extends State<AudioItemWidget> {
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         color: _isCurrentItem
-            ? AppTheme.accentCyan.withValues(alpha: 0.15)
+            ? AppTheme.accent.withValues(alpha: 0.15)
             : AppTheme.dividerDark,
       ),
       child: Icon(
         _isCurrentItem ? Icons.stop_rounded : Icons.play_arrow_rounded,
         size: 26,
-        color: _isCurrentItem ? AppTheme.accentCyan : AppTheme.textSecondary2,
+        color: _isCurrentItem ? AppTheme.accent : AppTheme.textSecondary2,
       ),
     );
   }
@@ -491,13 +491,13 @@ class _AudioItemWidgetState extends State<AudioItemWidget> {
                   Expanded(
                     child: SliderTheme(
                       data: SliderThemeData(
-                        activeTrackColor: AppTheme.accentCyan,
+                        activeTrackColor: AppTheme.accent,
                         inactiveTrackColor: AppTheme.dividerDark,
-                        thumbColor: AppTheme.accentCyan,
+                        thumbColor: AppTheme.accent,
                         thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 5),
                         trackHeight: 3,
                         overlayShape: const RoundSliderOverlayShape(overlayRadius: 12),
-                        overlayColor: AppTheme.accentCyan.withValues(alpha: 0.1),
+                        overlayColor: AppTheme.accent.withValues(alpha: 0.1),
                       ),
                       child: Slider(
                         value: progress.clamp(0.0, 1.0),

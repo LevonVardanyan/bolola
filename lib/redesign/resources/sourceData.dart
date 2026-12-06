@@ -76,61 +76,57 @@ List<MediaItem> findModeratingItems(String mediaType) {
 }
 
 List<MediaItem> searchInMediaList(String query, String sort, List<MediaItem> items) {
-  List<MediaItem> primaryEqualFoundItems = [];
-  List<MediaItem> primaryContainFoundItems = [];
-  for (MediaItem mediaItem in items) {
-    List<String> keywords = [];
-    keywords.addAll(mediaItem.allKeywords ?? []);
-    List<String> splitKeywords = [];
-    String concatKeywords = "";
-    mediaItem.allKeywords?.forEach((element) {
-      splitKeywords.addAll(element.split(" "));
-      concatKeywords += " $element";
-    });
+  final replacedMistakesQuery = repository.replaceMistakesEnglishForSearch(repository.replaceArmenianForSearch(query).toLowerCase());
+  final replacedAllQuery = repository.replaceAllEnglishForSearch(repository.replaceArmenianForSearch(query).toLowerCase());
+  final List<String> mistakesQueryWords = replacedMistakesQuery.split(" ")..removeWhere((w) => w.isEmpty);
+  final List<String> allQueryWords = replacedAllQuery.split(" ")..removeWhere((w) => w.isEmpty);
 
-    var replacedMistakesQuery = repository.replaceMistakesEnglishForSearch(repository.replaceArmenianForSearch(query).toLowerCase());
-    var replacedAllQuery = repository.replaceAllEnglishForSearch(repository.replaceArmenianForSearch(query).toLowerCase());
-    List<String> replacedMistakesQuerySplit = replacedMistakesQuery.split(" ");
-    replacedMistakesQuerySplit.remove("");
-    List<String> replacedAllQuerySplit = replacedAllQuery.split(" ");
-    replacedAllQuerySplit.remove("");
+  bool containsPhrase(String text) => text.contains(replacedMistakesQuery) || text.contains(replacedAllQuery);
 
-    if (concatKeywords.contains(replacedMistakesQuery) || concatKeywords.contains(replacedAllQuery)) {
-      if (!primaryEqualFoundItems.contains(mediaItem)) {
-        primaryEqualFoundItems.add(mediaItem);
-        continue;
-      }
-    }
-
-    bool containsAll = true;
-    for (int l = 0; l < replacedAllQuerySplit.length; l++) {
-      bool contains = false;
-      for (int p = 0; p < splitKeywords.length; p++) {
-        if (splitKeywords[p].contains(replacedAllQuerySplit[l]) || splitKeywords.contains(replacedMistakesQuerySplit[l])) {
-          contains = true;
+  bool containsAllWords(List<String> words) {
+    for (int l = 0; l < allQueryWords.length; l++) {
+      bool found = false;
+      for (final word in words) {
+        if (word.contains(allQueryWords[l]) || (l < mistakesQueryWords.length && word.contains(mistakesQueryWords[l]))) {
+          found = true;
           break;
         }
       }
-      if (!contains) {
-        containsAll = false;
-        break;
-      }
+      if (!found) return false;
     }
-    if (containsAll && !primaryContainFoundItems.contains(mediaItem) && !primaryEqualFoundItems.contains(mediaItem)) {
-      primaryContainFoundItems.add(mediaItem);
-      continue;
+    return true;
+  }
+
+  // Tiers, best first: whole query in the title, whole query in a keyword,
+  // every query word in the title, every query word in title or keywords,
+  // then related keywords (meaning/situation) last, so they only add results
+  // below the exact matches.
+  final tiers = [<MediaItem>[], <MediaItem>[], <MediaItem>[], <MediaItem>[], <MediaItem>[]];
+  for (MediaItem mediaItem in items) {
+    final titleText = " " + mediaItem.titleKeywords.join(" ");
+    final allText = " " + (mediaItem.allKeywords ?? []).join(" ");
+    final relatedText = " " + mediaItem.relatedSearchKeywords.join(" ");
+    if (containsPhrase(titleText)) {
+      tiers[0].add(mediaItem);
+    } else if (containsPhrase(allText)) {
+      tiers[1].add(mediaItem);
+    } else if (allQueryWords.isNotEmpty && containsAllWords(titleText.split(" "))) {
+      tiers[2].add(mediaItem);
+    } else if (allQueryWords.isNotEmpty && containsAllWords(allText.split(" "))) {
+      tiers[3].add(mediaItem);
+    } else if (relatedText.length > 1 &&
+        (containsPhrase(relatedText) || (allQueryWords.isNotEmpty && containsAllWords((allText + relatedText).split(" "))))) {
+      tiers[4].add(mediaItem);
     }
   }
 
-  primaryEqualFoundItems.sort((a, b) {
-    return sort == SEARCH_SORT_TYPE_ORDER ? a.name!.length - b.name!.length : b.shareCount! - a.shareCount!;
-  });
-  primaryContainFoundItems.sort((a, b) {
-    return sort == SEARCH_SORT_TYPE_ORDER ? a.name!.length - b.name!.length : b.shareCount! - a.shareCount!;
-  });
-  List<MediaItem> resultItems = [];
-  resultItems.addAll(primaryEqualFoundItems);
-  resultItems.addAll(primaryContainFoundItems);
+  final List<MediaItem> resultItems = [];
+  for (final tier in tiers) {
+    tier.sort((a, b) {
+      return sort == SEARCH_SORT_TYPE_ORDER ? a.name!.length - b.name!.length : b.shareCount! - a.shareCount!;
+    });
+    resultItems.addAll(tier);
+  }
   return resultItems;
 }
 

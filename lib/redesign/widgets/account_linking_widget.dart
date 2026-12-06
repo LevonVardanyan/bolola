@@ -227,7 +227,7 @@ class _AccountLinkingWidgetState extends State<AccountLinkingWidget> {
                   onPressed: _isLoading ? null : _linkGoogleAccount,
                   style: OutlinedButton.styleFrom(
                     padding: EdgeInsets.symmetric(vertical: 12),
-                    side: BorderSide(color: AppTheme.accentCyan),
+                    side: BorderSide(color: AppTheme.accent),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(8),
                     ),
@@ -238,18 +238,18 @@ class _AccountLinkingWidgetState extends State<AccountLinkingWidget> {
                           width: 20,
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
-                            valueColor: AlwaysStoppedAnimation<Color>(AppTheme.accentCyan),
+                            valueColor: AlwaysStoppedAnimation<Color>(AppTheme.accent),
                           ),
                         )
                       : Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Icon(Icons.link, color: AppTheme.accentCyan),
+                            Icon(Icons.link, color: AppTheme.accent),
                             SizedBox(width: 8),
                             Text(
                               'Կապակցել Google հաշիվը',
                               style: TextStyle(
-                                color: AppTheme.accentCyan,
+                                color: AppTheme.accent,
                                 fontSize: 16,
                                 fontWeight: FontWeight.w500,
                               ),

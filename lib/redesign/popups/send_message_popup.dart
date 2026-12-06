@@ -153,7 +153,7 @@ class _SendMessagePopupState extends State<SendMessagePopup> {
                   children: [
                     Icon(
                       Icons.send_rounded,
-                      color: AppTheme.accentCyan,
+                      color: AppTheme.accent,
                       size: 24,
                     ),
                     SizedBox(width: 12),
@@ -238,7 +238,7 @@ class _SendMessagePopupState extends State<SendMessagePopup> {
                     ElevatedButton(
                       onPressed: _isLoading ? null : _sendMessage,
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: AppTheme.accentCyan,
+                        backgroundColor: AppTheme.accent,
                         foregroundColor: Colors.white,
                         padding: EdgeInsets.symmetric(vertical: 14),
                         shape: RoundedRectangleBorder(

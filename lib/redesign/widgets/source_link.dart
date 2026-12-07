@@ -1,4 +1,4 @@
-import 'dart:io';
+import 'package:flutter/foundation.dart';
 
 import 'package:flutter/material.dart';
 import 'package:politicsstatements/redesign/resources/models/media_item.dart';
@@ -93,7 +93,7 @@ class _PaywallState extends State<_Paywall> {
   Widget build(BuildContext context) {
     final price = subs.product?.price;
     final moment = widget.item != null ? sourceMomentLabel(widget.item!) : '';
-    final store = Platform.isIOS ? 'App Store' : 'Google Play';
+    final store = defaultTargetPlatform == TargetPlatform.iOS ? 'App Store' : 'Google Play';
     return SafeArea(
       child: SingleChildScrollView(
         child: Padding(

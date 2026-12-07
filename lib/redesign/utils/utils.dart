@@ -309,10 +309,14 @@ bool isSameDay(DateTime? first, DateTime? second) {
 }
 
 sendEvent(String event, Map<String, Object> params) async {
-  await FirebaseAnalytics.instance.logEvent(
-    name: event,
-    parameters: params,
-  );
+  try {
+    await FirebaseAnalytics.instance.logEvent(
+      name: event,
+      parameters: params,
+    );
+  } catch (_) {
+    // Analytics must never break a user action.
+  }
 }
 
 

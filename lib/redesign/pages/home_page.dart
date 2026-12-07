@@ -108,6 +108,8 @@ class _HomePageRouteState extends State<HomePageRoute> with TickerProviderStateM
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       Future.delayed(Duration(seconds: 1), () async {
+        // Store-screenshot builds (--dart-define=SCREENSHOTS=true) skip the system permission prompts.
+        if (const bool.fromEnvironment('SCREENSHOTS')) return;
         if (platform == TargetPlatform.iOS) await AppTrackingTransparency.requestTrackingAuthorization();
         _firebaseMessaging.requestPermission(
           alert: true,

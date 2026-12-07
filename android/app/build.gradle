@@ -47,7 +47,7 @@ android {
         applicationId "com.armenia.famousstatements"
         minSdkVersion 24
         targetSdkVersion 36
-        versionCode 71
+        versionCode 72
         versionName '2.4.1'
     }
     signingConfigs {

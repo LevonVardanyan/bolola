@@ -1,0 +1,7 @@
+{
+ "model": "google/nano-banana-pro",
+ "prompt": "Strictly FLAT 2D vector graphic design, solid colours only, no 3D, no gradients on objects, no shadows, no glossy highlights, no characters, no faces, no text. Full-bleed square canvas filled edge to edge, no rounded corners, no tile frame. Bold, simple, iconic, readable at 60 px. Background solid hot pink #FE2C55. Centred: a bold flat white retro audio cassette tape icon, slightly rotated, the label area showing a simple Armenian rug ornament band in orange and dark red, the two reels drawn as small play-triangles. Playful nostalgic 2000s TV-tape vibe.",
+ "aspect": "1:1",
+ "refs": null,
+ "prediction": "kd7dmn8ft9rmt0d2a4tt636rm8"
+}

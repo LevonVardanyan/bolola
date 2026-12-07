@@ -80,6 +80,8 @@ dependencies:
 dev_dependencies:
   flutter_test:
     sdk: flutter
+  integration_test:
+    sdk: flutter
   retrofit_generator: ^9.2.0
   flutter_launcher_icons: ^0.14.3
   json_serializable: ^6.7.1
@@ -99,6 +101,8 @@ flutter:
   # the material Icons class.
   uses-material-design: true
   assets:
+    - assets/images/paywall_bg.jpg
+    - assets/icon/icon.png
     - assets/images/ic_close.svg
     - assets/images/more_image.png
     - assets/images/is_new.svg
@@ -147,3 +151,13 @@ flutter:
   #
   # For details regarding fonts from package dependencies,
   # see https://flutter.dev/custom-fonts/#from-packages
+
+flutter_launcher_icons:
+  image_path: "assets/icon/icon.png"
+  android: true
+  ios: true
+  remove_alpha_ios: true
+  adaptive_icon_background: "#FA2954"
+  adaptive_icon_foreground: "assets/icon/icon_foreground.png"
+  adaptive_icon_foreground_inset: 6
+  min_sdk_android: 24

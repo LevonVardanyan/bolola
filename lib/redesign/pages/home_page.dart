@@ -1,4 +1,8 @@
 import 'dart:async';
+import 'package:politicsstatements/redesign/services/social_service.dart';
+import 'package:politicsstatements/redesign/resources/models/media_item.dart';
+import 'package:politicsstatements/redesign/pages/swipe/swipe_page.dart';
+import 'package:politicsstatements/redesign/pages/clip_requests.dart';
 import 'dart:io';
 
 import 'package:app_tracking_transparency/app_tracking_transparency.dart';
@@ -171,7 +175,27 @@ class _HomePageRouteState extends State<HomePageRoute> with TickerProviderStateM
   }
 
   handleRemoteMessage(RemoteMessage message, bool isForeground) async {
-    var pendingMessageData = message.data;
+    final data = message.data;
+    final alias = data['alias'];
+    if (alias == null || alias.toString().isEmpty || isForeground) return;
+    // Clip of the day: open that clip full screen (free for everyone). The catalog may still be loading.
+    for (var attempt = 0; attempt < 10; attempt++) {
+      MediaItem? item;
+      for (final i in allItems) {
+        if (i.alias == alias) {
+          item = i;
+          break;
+        }
+      }
+      if (item != null && mounted) {
+        sendEvent('push_open_clip', {'alias': alias, 'type': data['type'] ?? ''});
+        Navigator.of(context).push(MaterialPageRoute(
+          builder: (_) => SwipePage(appBloc: appBloc, groupItems: [item!], startItem: item),
+        ));
+        return;
+      }
+      await Future.delayed(const Duration(seconds: 2));
+    }
   }
 
   @override
@@ -417,6 +441,22 @@ class _HomePageRouteState extends State<HomePageRoute> with TickerProviderStateM
                 },
               ),
               ListTile(
+                title: Row(children: [
+                  const Text('Պատվիրել կլիպ', style: AppTheme.drawerTileStyle),
+                  const SizedBox(width: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                    decoration: BoxDecoration(gradient: AppTheme.accentGradient, borderRadius: BorderRadius.circular(5)),
+                    child: const Text('PLUS', style: TextStyle(color: Colors.white, fontSize: 9.5, fontWeight: FontWeight.w800)),
+                  ),
+                ]),
+                leading: const Icon(Icons.movie_filter_rounded, color: AppTheme.textSecondary2),
+                onTap: () {
+                  Navigator.pop(context);
+                  openClipRequest(context, appBloc, source: 'drawer');
+                },
+              ),
+              ListTile(
                 title: const Text(
                   'Գրել մեզ',
                   style: AppTheme.drawerTileStyle,
@@ -448,146 +488,7 @@ class _HomePageRouteState extends State<HomePageRoute> with TickerProviderStateM
                   AppRouter.navigateToAbout(context);
                 },
               ),
-              isAdminUser
-                  ? ListTile(
-                      title: const Text(
-                        'Video Moderation',
-                        style: AppTheme.drawerTileStyle,
-                      ),
-                      leading: Icon(
-                        Icons.settings,
-                        color: AppTheme.textSecondary2,
-                      ),
-                      onTap: () {
-                        Navigator.pop(context);
-                        AppRouter.navigateToModeration(context, appBloc, "video");
-                      },
-                    )
-                  : Container(),
-              isAdminUser
-                  ? ListTile(
-                      title: Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              'Environment',
-                              style: AppTheme.drawerTileStyle,
-                            ),
-                          ),
-                          Container(
-                            padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                            decoration: BoxDecoration(
-                              color: isProductionEnvironment ? Colors.red.withValues(alpha: 0.1) : Colors.orange.withValues(alpha: 0.1),
-                              borderRadius: BorderRadius.circular(4),
-                              border: Border.all(
-                                color: isProductionEnvironment ? Colors.red : Colors.orange,
-                                width: 1,
-                              ),
-                            ),
-                            child: Text(
-                              isProductionEnvironment ? 'PROD' : 'STAGING',
-                              style: TextStyle(
-                                color: isProductionEnvironment ? Colors.red : Colors.orange,
-                                fontSize: 12,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Switch(
-                            value: isProductionEnvironment,
-                            onChanged: (value) {
-                              setState(() {
-                                saveProductionEnvironment(value);
-                              });
-                              repository.reinitializeWithEnvironment();
-                              // Fetch updated data from new environment
-                              appBloc.fetchSources();
-                              // Show confirmation dialog
-                              showDialog(
-                                context: context,
-                                builder: (context) => AlertDialog(
-                                  title: Text('Environment Changed'),
-                                  content: Text(
-                                    'Environment switched to ${value ? 'Production' : 'Staging'}.\n\nThe app will now use the ${value ? 'production' : 'staging'} server.\n\nData is being refreshed from the new environment.',
-                                  ),
-                                  actions: [
-                                    TextButton(
-                                      onPressed: () => Navigator.pop(context),
-                                      child: Text('OK'),
-                                    ),
-                                  ],
-                                ),
-                              );
-                            },
-                            activeColor: Colors.red,
-                            inactiveTrackColor: Colors.orange.withValues(alpha: 0.3),
-                            inactiveThumbColor: Colors.orange,
-                          ),
-                        ],
-                      ),
-                      leading: Icon(
-                        Icons.cloud_outlined,
-                        color: AppTheme.textSecondary2,
-                      ),
-                      onTap: null, // Disable tap since we're using the switch
-                    )
-                  : Container(),
-              // Migrate DB button for admin users
-              isAdminUser
-                  ? StreamBuilder<bool>(
-                      stream: appBloc.isLoadingStream,
-                      builder: (context, snapshot) {
-                        final isLoading = snapshot.data ?? false;
-                        return ListTile(
-                          title: Row(
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  'Migrate Database',
-                                  style: AppTheme.drawerTileStyle,
-                                ),
-                              ),
-                              if (isLoading)
-                                const SizedBox(
-                                  width: 16,
-                                  height: 16,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    valueColor: AlwaysStoppedAnimation<Color>(AppTheme.accent),
-                                  ),
-                                ),
-                            ],
-                          ),
-                          leading: Icon(
-                            Icons.sync_rounded,
-                            color: AppTheme.textSecondary2,
-                          ),
-                          onTap: isLoading
-                              ? null
-                              : () {
-                                  _showMigrateDatabaseDialog();
-                                },
-                        );
-                      },
-                    )
-                  : Container(),
-              isAdminUser
-                  ? ListTile(
-                      title: const Text(
-                        'User Messages',
-                        style: AppTheme.drawerTileStyle,
-                      ),
-                      leading: Icon(
-                        Icons.message_rounded,
-                        color: AppTheme.textSecondary2,
-                      ),
-                      onTap: () {
-                        Navigator.pop(context);
-                        AppRouter.navigateToUserMessages(context, appBloc);
-                      },
-                    )
-                  : Container(),
+              if (isAdminUser) ..._buildAdminSection(),
             ],
           );
             },
@@ -595,6 +496,109 @@ class _HomePageRouteState extends State<HomePageRoute> with TickerProviderStateM
         },
       ),
       surfaceTintColor: AppTheme.primaryDark,
+    );
+  }
+
+  List<Widget> _buildAdminSection() {
+    Widget tile(IconData icon, String title, VoidCallback? onTap, {Widget? trailing}) => ListTile(
+          dense: true,
+          leading: Icon(icon, color: AppTheme.textSecondary2, size: 22),
+          title: Text(title, style: AppTheme.drawerTileStyle),
+          trailing: trailing,
+          onTap: onTap,
+        );
+    return [
+      const Divider(color: AppTheme.dividerDark, height: 24),
+      const Padding(
+        padding: EdgeInsets.fromLTRB(16, 0, 16, 4),
+        child: Text('ADMIN', style: TextStyle(color: AppTheme.textSecondary2, fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1.2)),
+      ),
+      tile(
+        Icons.admin_panel_settings_outlined,
+        'Admin mode',
+        () {
+          setState(() => saveAdminMode(!adminModeEnabled));
+          appBloc.fetchSources();
+        },
+        trailing: Switch(
+          value: adminModeEnabled,
+          activeColor: Colors.white,
+          activeTrackColor: AppTheme.accent,
+          onChanged: (v) {
+            setState(() => saveAdminMode(v));
+            appBloc.fetchSources();
+          },
+        ),
+      ),
+      if (adminModeEnabled) ...[
+        tile(
+          Icons.cloud_outlined,
+          'Server',
+          null,
+          trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+            _envChip('PROD', isProductionEnvironment, () => _switchEnvironment(true)),
+            const SizedBox(width: 6),
+            _envChip('STAGING', !isProductionEnvironment, () => _switchEnvironment(false)),
+          ]),
+        ),
+        tile(Icons.video_settings_outlined, 'Video moderation', () {
+          Navigator.pop(context);
+          AppRouter.navigateToModeration(context, appBloc, "video");
+        }),
+        tile(Icons.movie_filter_outlined, 'Clip requests', () {
+          Navigator.pop(context);
+          Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ClipRequestsPage()));
+        }),
+        tile(Icons.search_off_rounded, 'Searches with no result', () {
+          Navigator.pop(context);
+          Navigator.of(context).push(MaterialPageRoute(builder: (_) => const MissingSearchesPage()));
+        }),
+        tile(Icons.forum_outlined, 'User messages', () {
+          Navigator.pop(context);
+          AppRouter.navigateToUserMessages(context, appBloc);
+        }),
+        StreamBuilder<bool>(
+          stream: appBloc.isLoadingStream,
+          builder: (context, snapshot) {
+            final isLoading = snapshot.data ?? false;
+            return tile(
+              Icons.sync_rounded,
+              'Migrate database',
+              isLoading ? null : _showMigrateDatabaseDialog,
+              trailing: isLoading
+                  ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: AppTheme.accent))
+                  : null,
+            );
+          },
+        ),
+      ],
+    ];
+  }
+
+  Widget _envChip(String label, bool selected, VoidCallback onTap) {
+    final color = label == 'PROD' ? AppTheme.accent : const Color(0xFFFFA726);
+    return InkWell(
+      onTap: selected ? null : onTap,
+      borderRadius: BorderRadius.circular(14),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        decoration: BoxDecoration(
+          color: selected ? color.withValues(alpha: 0.18) : Colors.transparent,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: selected ? color : AppTheme.dividerDark),
+        ),
+        child: Text(label, style: TextStyle(color: selected ? color : AppTheme.textSecondary2, fontSize: 11, fontWeight: FontWeight.w700)),
+      ),
+    );
+  }
+
+  void _switchEnvironment(bool prod) {
+    setState(() => saveProductionEnvironment(prod));
+    repository.reinitializeWithEnvironment();
+    appBloc.fetchSources();
+    SocialService.instance.refreshStats();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Server: ${prod ? 'production' : 'staging'} — reloading clips')),
     );
   }
 
@@ -658,7 +662,7 @@ class _HomePageRouteState extends State<HomePageRoute> with TickerProviderStateM
               SizedBox(height: 8),
               Row(
                 children: [
-                  if (isAdminUser) ...[
+                  if (showAdminUI) ...[
                     Container(
                       padding: EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                       decoration: BoxDecoration(
@@ -819,7 +823,7 @@ class _HomePageRouteState extends State<HomePageRoute> with TickerProviderStateM
             },
             style: ElevatedButton.styleFrom(
               backgroundColor: Colors.orange,
-              foregroundColor: Colors.black,
+              foregroundColor: Colors.white,
             ),
             child: Text(
               'Migrate',

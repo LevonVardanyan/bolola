@@ -1,5 +1,8 @@
 import 'dart:async';
 
+import 'package:politicsstatements/redesign/services/social_service.dart';
+import 'package:politicsstatements/redesign/services/subscription_service.dart';
+import 'package:politicsstatements/redesign/widgets/source_link.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:flutter/cupertino.dart';
@@ -141,6 +144,7 @@ abstract class BaseVideoWidgetState<T extends BaseVideoWidget> extends State<T> 
 
       _controller!.setLooping(false);
       _controller!.addListener(_onPlayerStateChanged);
+      _controller!.addListener(_trackSocial);
 
       widget.onControllerReady(_controller);
 
@@ -279,6 +283,26 @@ abstract class BaseVideoWidgetState<T extends BaseVideoWidget> extends State<T> 
     } catch (e) {
       print('Error fetching image aspect ratio: $e');
     }
+  }
+
+  bool _wasPlaying = false;
+  bool _completeLogged = false;
+
+  /// Counts plays (start from the beginning) and full views for the social counters.
+  void _trackSocial() {
+    final c = _controller;
+    if (c == null) return;
+    final v = c.value;
+    if (v.isPlaying && !_wasPlaying && v.position.inMilliseconds < 400) {
+      SocialService.instance.log('play', widget.item.alias);
+      _completeLogged = false;
+    }
+    final d = v.duration.inMilliseconds;
+    if (!_completeLogged && d > 0 && v.position.inMilliseconds >= d - 250) {
+      _completeLogged = true;
+      SocialService.instance.log('complete', widget.item.alias);
+    }
+    _wasPlaying = v.isPlaying;
   }
 
   /// Handle play/pause button tap
@@ -787,8 +811,11 @@ abstract class BaseVideoWidgetState<T extends BaseVideoWidget> extends State<T> 
                 height: AppTheme.mediaActionButtonSize,
                 child: const CupertinoActivityIndicator(color: AppTheme.textSecondary2),
               )
-            : InkWell(
-                onTap: () => shareVideo(),
+            : Builder(builder: (btnContext) => InkWell(
+                onTap: () {
+                  setShareOrigin(btnContext);
+                  shareVideo();
+                },
                 child: SizedBox(
                   width: AppTheme.mediaActionButtonSize,
                   height: AppTheme.mediaActionButtonSize,
@@ -798,7 +825,7 @@ abstract class BaseVideoWidgetState<T extends BaseVideoWidget> extends State<T> 
                     color: AppTheme.textSecondary2,
                   ),
                 ),
-              );
+              ));
       },
     );
   }
@@ -820,21 +847,25 @@ abstract class BaseVideoWidgetState<T extends BaseVideoWidget> extends State<T> 
 
   Future<void> downloadVideo() async {
     closeKeyboard(context);
-
-    // Video download is only supported on Android
-    if (!isAndroid()) {
-      showToast("Ներբեռնումը հասանելի է միայն Android-ի համար");
-      return;
+    if (!SubscriptionService.instance.isSubscribed.value) {
+      final ok = await showPlusPaywall(context, source: 'download', item: widget.item, feature: 'download');
+      if (!ok || !mounted) return;
     }
-
     if (widget.appBloc.isDownloading) return;
-
     widget.appBloc.saveVideo(widget.item, (success) {
-      if (success) {
-        showToast("Ֆայլը պահպանվեց");
-      } else {
-        showToast("Սխալ է տեղի ունեցել");
-      }
+      showToast(success ? "Պահպանվեց պատկերասրահում" : "Չհաջողվեց պահել");
+    });
+  }
+
+  Future<void> shareCaptioned() async {
+    closeKeyboard(context);
+    if (!SubscriptionService.instance.isSubscribed.value) {
+      final ok = await showPlusPaywall(context, source: 'share_captioned', item: widget.item, feature: 'captions');
+      if (!ok || !mounted) return;
+    }
+    if (widget.appBloc.isDownloading) return;
+    widget.appBloc.shareCaptionedVideo(widget.item, (success) {
+      if (!success) showToast("Ենթագրերով տարբերակը դեռ պատրաստ չէ, փորձիր ավելի ուշ");
     });
   }
 

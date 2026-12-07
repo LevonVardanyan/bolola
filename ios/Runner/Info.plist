@@ -21,11 +21,22 @@
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>2.4.0</string>
+	<string>2.4.1</string>
 	<key>CFBundleSignature</key>
 	<string>????</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>REVERSED_CLIENT_ID</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>com.googleusercontent.apps.215424509556-4micsibp030uhsm3gm5i17429mk6hlvh</string>
+			</array>
+		</dict>
+	</array>
 	<key>CFBundleVersion</key>
-	<string>2</string>
+	<string>9</string>
 	<key>FirebaseAppDelegateProxyEnabled</key>
 	<false/>
 	<key>FirebaseAutomaticScreenReportingEnabled</key>
@@ -44,7 +55,7 @@
 		<true/>
 	</dict>
 	<key>NSAppleMusicUsageDescription</key>
-	<string>App needs to cache audios. To download, cache on device and play mp3, app needs access to device&apos;s media library and Apple Music</string>
+	<string>App needs to cache audios. To download, cache on device and play mp3, app needs access to device's media library and Apple Music</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>App needs photo library permission if you want to save video into your gallery.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
@@ -78,16 +89,5 @@
 	<false/>
 	<key>io.flutter.embedded_views_preview</key>
 	<true/>
-	<key>CFBundleURLTypes</key>
-	<array>
-		<dict>
-			<key>CFBundleURLName</key>
-			<string>REVERSED_CLIENT_ID</string>
-			<key>CFBundleURLSchemes</key>
-			<array>
-				<string>com.googleusercontent.apps.215424509556-4micsibp030uhsm3gm5i17429mk6hlvh</string>
-			</array>
-		</dict>
-	</array>
 </dict>
 </plist>

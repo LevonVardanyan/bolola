@@ -43,6 +43,9 @@ class Repository {
   late FirebaseFirestore firebaseDB;
 
   init() {
+    dio.options
+      ..connectTimeout = const Duration(seconds: 15)
+      ..receiveTimeout = const Duration(seconds: 60);
     firebaseDB = FirebaseFirestore.instance;
     databaseProvider = DatabaseProvider.db;
     restClient = RestClient(dio, baseUrl: baseUrl);
@@ -54,14 +57,20 @@ class Repository {
   }
 
   fetchData(Function() dataFetched) async {
-    await repository.fetchTopChart();
-    favorites = await DatabaseProvider.db.getFavorites();
-    medias = await DatabaseProvider.db.getMediasFromDB();
-    allItems.clear();
-    allItems.addAll(medias?.getAllItems() ?? []);
-    if (medias?.categories?.isNotEmpty == true) {
-      _processAllItems();
-      dataFetched();
+    // Top chart loads in the background; it must never hold up the catalog.
+    repository.fetchTopChart();
+    try {
+      favorites = await DatabaseProvider.db.getFavorites();
+      medias = await DatabaseProvider.db.getMediasFromDB();
+      allItems.clear();
+      allItems.addAll(medias?.getAllItems() ?? []);
+      if (medias?.categories?.isNotEmpty == true) {
+        _processAllItems();
+        dataFetched();
+      }
+    } catch (e) {
+      // A broken local cache must not block the network fetch below.
+      if (kDebugMode) print('Cached catalog load failed: $e');
     }
     fetch(dataFetched);
   }
@@ -105,7 +114,7 @@ class Repository {
   void _processAllItems() {
     for (MediaCategory category in medias?.categories ?? []) {
       for (MediaGroup group in category.groups ?? []) {
-        for (MediaItem mediaItem in group.items!) {
+        for (MediaItem mediaItem in group.items ?? const <MediaItem>[]) {
           _processMediaItem(mediaItem);
         }
       }
@@ -160,7 +169,13 @@ class Repository {
   List<UserSuggestion> userSuggestions = [];
 
   fetchSuggestions() async {
-    QuerySnapshot suggestions = await firebaseDB.collection("userSuggestions").get();
+    // Only admins may list suggestions (Firestore rules); others just get nothing.
+    QuerySnapshot suggestions;
+    try {
+      suggestions = await firebaseDB.collection("userSuggestions").get();
+    } catch (e) {
+      return;
+    }
     for (var doc in suggestions.docs) {
       var suggestionItemsData = doc.data() as Map<dynamic, dynamic>;
       userSuggestions.add(UserSuggestion.fromMap(suggestionItemsData));

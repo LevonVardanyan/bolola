@@ -11,6 +11,10 @@ bool isAutoPlay = true;
 bool isLoop = false;
 bool isLoggedIn = false;
 bool isAdminUser = false;
+// Admins can hide all admin tools and use the app like a normal user.
+bool adminModeEnabled = true;
+bool get showAdminUI => isAdminUser && adminModeEnabled;
+const String PREF_ADMIN_MODE_ENABLED = 'admin_mode_enabled';
 bool envDefaultValue = !kDebugMode;
 bool isProductionEnvironment = envDefaultValue; // false = staging, true = production
 User? user;
@@ -31,6 +35,7 @@ setSavedDate() async {
   isLoop = storage.read(PREF_IS_LOOP) ?? false;
   isLoggedIn = storage.read(PREF_IS_LOGGED_IN) ?? false;
   isAdminUser = storage.read(PREF_IS_ADMIN_USER) ?? false;
+  adminModeEnabled = storage.read(PREF_ADMIN_MODE_ENABLED) ?? true;
   isProductionEnvironment = storage.read(PREF_IS_PRODUCTION_ENV) ?? envDefaultValue;
   currentUserId = storage.read(PREF_CURRENT_USER_ID) ?? "";
   currentUserName = storage.read(PREF_CURRENT_USER_NAME) ?? "";
@@ -70,6 +75,11 @@ saveAdminUser(bool admin) {
   if (kDebugMode) {
     print('Prefs: Saved admin status - isAdminUser: $isAdminUser');
   }
+}
+
+saveAdminMode(bool enabled) {
+  adminModeEnabled = enabled;
+  storage.write(PREF_ADMIN_MODE_ENABLED, enabled);
 }
 
 saveProductionEnvironment(bool isProd) {

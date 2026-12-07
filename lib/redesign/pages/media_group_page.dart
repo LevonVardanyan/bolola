@@ -70,7 +70,7 @@ class _MediaGroupRouteState extends State<MediaGroupRoute> with TickerProviderSt
         create: (_) => widget.appBloc,
         child: Scaffold(
           resizeToAvoidBottomInset: false,
-          floatingActionButton: isAdminUser
+          floatingActionButton: showAdminUI
               ? FloatingActionButton.extended(
                   onPressed: _pickAndPreviewFiles,
                   backgroundColor: AppTheme.accent,

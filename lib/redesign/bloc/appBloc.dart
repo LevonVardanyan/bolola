@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:politicsstatements/redesign/services/social_service.dart';
 import 'dart:io';
 import 'package:flutter/foundation.dart' show kIsWeb, kDebugMode;
 import 'dart:math';
@@ -103,13 +104,13 @@ class AppBloc extends Bloc<void, int> {
         if (audioUrl.isNotEmpty) {
           // Update share count immediately for web
           item.shareCount = item.shareCount! + 1;
-          repository.updateChartItem(item);
           sendEvent("shareItem", {"alias": item.alias!, "shareCount": item.shareCount!, "type": "audio"});
+        SocialService.instance.log('share', item.alias);
 
           await SharePlus.instance.share(
             ShareParams(
               uri: Uri.parse(audioUrl),
-              sharePositionOrigin: null,
+              sharePositionOrigin: shareOrigin(),
               downloadFallbackEnabled: true,
             ),
           );
@@ -135,12 +136,13 @@ class AppBloc extends Bloc<void, int> {
       }
       if (success) {
         item.shareCount = item.shareCount! + 1;
-        repository.updateChartItem(item);
         sendEvent("shareItem", {"alias": item.alias!, "shareCount": item.shareCount!, "type": "audio"});
+        SocialService.instance.log('share', item.alias);
         await SharePlus.instance.share(
           ShareParams(
             files: [XFile('${file.path}')],
-            sharePositionOrigin: null,
+            text: 'https://bolola.org/c/${item.alias}',
+            sharePositionOrigin: shareOrigin(),
             downloadFallbackEnabled: true,
           ),
         );
@@ -152,24 +154,77 @@ class AppBloc extends Bloc<void, int> {
 
   void saveVideo(MediaItem item, Function(bool) callback) async {
     bool success = true;
-
-    if (Platform.isAndroid) {
-      File file = File(await getVideoSaveFilePath(item.fileName ?? item.alias, item.groupAlias));
-
+    if (kIsWeb) return callback(false);
+    // Android keeps its own Bolola folder; iOS goes through the cache straight into Photos.
+    final path = Platform.isAndroid
+        ? await getVideoSaveFilePath(item.fileName ?? item.alias, item.groupAlias)
+        : await getVideoFilePath(item.fileName ?? item.alias, item.groupAlias);
+    final file = File(path);
+    try {
+      _isVideoDownloadingController.sink.add(item);
+      isDownloading = true;
       if (!(await file.exists())) {
-        try {
-          _isVideoDownloadingController.sink.add(item);
-          isDownloading = true;
-          await downloadFromUrlToPath(file.path, item.videoUrl ?? "", () {});
-          await SaverGallery.saveFile(filePath: file.path, skipIfExists: true, fileName: '${item.fileName ?? item.alias!}.mp4', androidRelativePath: "Movies");
-        } catch (exception) {
-          success = false;
-        }
-        _isVideoDownloadingController.sink.add(null);
-        isDownloading = false;
+        await downloadFromUrlToPath(file.path, item.videoUrl ?? "", () {});
       }
+      final r = await SaverGallery.saveFile(
+          filePath: file.path, skipIfExists: false, fileName: '${item.fileName ?? item.alias!}.mp4', androidRelativePath: "Movies");
+      success = r.isSuccess;
+    } catch (exception) {
+      success = false;
+    }
+    _isVideoDownloadingController.sink.add(null);
+    isDownloading = false;
+    sendEvent('video_save', {'alias': item.alias ?? '', 'group': item.groupAlias ?? '', 'success': success ? 1 : 0, 'platform': Platform.operatingSystem});
+    callback(success);
+  }
+
+  /// Shares the pre-rendered captioned copy (cdn/captioned/<cat>/<group>/<alias>.mp4).
+  void shareCaptionedVideo(MediaItem item, Function(bool) callback) async {
+    if (kIsWeb) return callback(false);
+    final url = captionedUrl(item);
+    if (url == null) return callback(false);
+    final file = File((await getVideoFilePath('${item.fileName ?? item.alias}_cap', item.groupAlias)));
+    bool success = true;
+    if (!(await file.exists())) {
+      _isVideoDownloadingController.sink.add(item);
+      isDownloading = true;
+      try {
+        await downloadFromUrlToPath(file.path, url, () {});
+        if (await file.length() < 1000) throw Exception('not ready');
+      } catch (exception) {
+        success = false;
+        if (await file.exists()) await file.delete();
+      }
+      _isVideoDownloadingController.sink.add(null);
+      isDownloading = false;
+    }
+    sendEvent('share_captioned', {'alias': item.alias ?? '', 'group': item.groupAlias ?? '', 'success': success ? 1 : 0});
+    if (success) {
+      item.shareCount = (item.shareCount ?? 0) + 1;
+      sendEvent("shareItem", {"alias": item.alias!, "shareCount": item.shareCount!, "type": "video_captioned"});
+      SocialService.instance.log('share', item.alias);
+      await SharePlus.instance.share(ShareParams(files: [XFile(file.path)], sharePositionOrigin: shareOrigin()));
     }
     callback(success);
+  }
+
+  /// Sends a clip request from a Bolola Plus subscriber to Firestore (clipRequests).
+  Future<bool> requestClip(String text, String groupName) async {
+    try {
+      await repository.firebaseDB.collection('clipRequests').add({
+        'text': text,
+        'group': groupName,
+        'deviceId': await getDeviceId(),
+        'platform': Platform.operatingSystem,
+        'createdAt': DateTime.now().millisecondsSinceEpoch,
+        'status': 'new',
+      });
+      sendEvent('clip_request_sent', {'length': text.length, 'group': groupName});
+      return true;
+    } catch (e) {
+      sendEvent('clip_request_error', {'error': e.toString().substring(0, e.toString().length.clamp(0, 99))});
+      return false;
+    }
   }
 
   void shareVideo(MediaItem item, Function(bool) callback) async {
@@ -183,13 +238,13 @@ class AppBloc extends Bloc<void, int> {
         if (videoUrl.isNotEmpty) {
           // Update share count immediately for web
           item.shareCount = item.shareCount! + 1;
-          repository.updateChartItem(item);
           sendEvent("shareItem", {"alias": item.alias!, "shareCount": item.shareCount!, "type": "video"});
+        SocialService.instance.log('share', item.alias);
 
           await SharePlus.instance.share(
             ShareParams(
               uri: Uri.parse(videoUrl),
-              sharePositionOrigin: null,
+              sharePositionOrigin: shareOrigin(),
               downloadFallbackEnabled: true,
             ),
           );
@@ -216,12 +271,13 @@ class AppBloc extends Bloc<void, int> {
       }
       if (success) {
         item.shareCount = item.shareCount! + 1;
-        repository.updateChartItem(item);
         sendEvent("shareItem", {"alias": item.alias!, "shareCount": item.shareCount!, "type": "video"});
+        SocialService.instance.log('share', item.alias);
         await SharePlus.instance.share(
           ShareParams(
             files: [XFile('${file.path}')],
-            sharePositionOrigin: null,
+            text: 'https://bolola.org/c/${item.alias}',
+            sharePositionOrigin: shareOrigin(),
             downloadFallbackEnabled: true,
 
           ),
@@ -261,8 +317,9 @@ class AppBloc extends Bloc<void, int> {
     return repository.toggleFavoriteAudio(item);
   }
 
-  Future<void> toggleFavoriteVideo(MediaItem item) {
-    return repository.toggleFavoriteVideo(item);
+  Future<void> toggleFavoriteVideo(MediaItem item) async {
+    await repository.toggleFavoriteVideo(item);
+    SocialService.instance.log(item.isFavorite == true ? 'fav' : 'unfav', item.alias);
   }
 
   bool checkSendingTime() {

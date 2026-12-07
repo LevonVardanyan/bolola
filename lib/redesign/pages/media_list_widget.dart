@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'package:politicsstatements/redesign/services/social_service.dart';
+import 'package:politicsstatements/redesign/pages/swipe/swipe_page.dart';
 import 'dart:ui';
 
 import 'package:flutter/cupertino.dart';
@@ -56,6 +58,8 @@ class MediaListView extends StatefulWidget {
   String textWhenEmpty = "";
   Function(int)? tabChanged;
   Function()? backClicked;
+  /// Optional extra row under the search bar (e.g. trending period chips), 44 px tall.
+  Widget? headerExtra;
   _MediaListViewState state = _MediaListViewState();
 
   MediaListView(this.appBloc, this.items,
@@ -70,7 +74,10 @@ class MediaListView extends StatefulWidget {
       this.isAutoPlayDefault,
       this.showSortAndShuffle = true,
       this.tabChanged,
-      this.backClicked});
+      this.headerExtra,
+      Key? key,
+      this.backClicked})
+      : super(key: key);
 
   setItems(List<MediaItem> items) {
     this.items = items;
@@ -129,6 +136,7 @@ class _MediaListViewState extends State<MediaListView> with TickerProviderStateM
     double offset = _statusBarHeight;
     if (widget.showActionBar) offset += _MediaListConstants.actionBarHeight;
     if (widget.showSearch) offset += _MediaListConstants.searchBarHeight;
+    if (widget.headerExtra != null) offset += 44;
     offset += _MediaListConstants.controlsBarHeight;
     return offset;
   }
@@ -179,6 +187,7 @@ class _MediaListViewState extends State<MediaListView> with TickerProviderStateM
         searchedItems.clear();
       }
       searchedItems = foundItems;
+      if (widget.items.isEmpty) SocialService.instance.logSearch(lowerCase, foundItems.length);
       if (mounted) {
         audioListView?.setItems(searchedItems);
         videoListView?.updateItems(searchedItems);
@@ -257,13 +266,7 @@ class _MediaListViewState extends State<MediaListView> with TickerProviderStateM
                           ),
                         )
                       : hasEmptyItems
-                          ? Center(
-                              child: Text(
-                                widget.textWhenEmpty,
-                                textAlign: TextAlign.center,
-                                style: AppTheme.mediaItemSubtitleStyle,
-                              ),
-                            )
+                          ? _buildEmptySearchState()
                           : PageView(
                               controller: pageController,
                               scrollBehavior: CupertinoScrollBehavior(),
@@ -299,6 +302,7 @@ class _MediaListViewState extends State<MediaListView> with TickerProviderStateM
                           }, backClick: widget.backClicked),
                         ),
                       ),
+                    if (widget.headerExtra != null) SizedBox(height: 44, child: widget.headerExtra),
                     _buildControlsBar(),
                   ],
                 ),
@@ -364,6 +368,13 @@ class _MediaListViewState extends State<MediaListView> with TickerProviderStateM
                     tooltip: "Ինքնաշխատ միացում",
                     onTap: changeAutoPlay,
                   ),
+                if (!isAudio && widget.items.isNotEmpty)
+                  _buildIconToggle(
+                    icon: Icons.swipe_vertical_rounded,
+                    tooltip: "Սահեցնելու ռեժիմ",
+                    onTap: () => openSwipeMode(context, widget.appBloc,
+                        groupItems: widget.items, groupTitle: widget.actionBarTitle.replaceAll(RegExp(r'\s*\(\d+\)$'), ''), source: 'list_header'),
+                  ),
                 if (_shouldShowShuffleButton())
                   _buildIconToggle(icon: Icons.shuffle_rounded, tooltip: "Խառնել", onTap: _shuffleItems),
                 if (_shouldShowSortingWidget()) _buildSortingWidget(),
@@ -400,6 +411,49 @@ class _MediaListViewState extends State<MediaListView> with TickerProviderStateM
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  /// Empty search screen: hint + what other people are searching for.
+  Widget _buildEmptySearchState() {
+    final trends = widget.focusOnSearch ? SocialService.instance.searchTrends : const <String>[];
+    return Padding(
+      padding: EdgeInsets.fromLTRB(20, _calculateTopOffset() + 24, 20, 0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (trends.isNotEmpty) ...[
+            const Text('Հիմա փնտրում են', style: TextStyle(color: AppTheme.textPrimary, fontSize: 16, fontWeight: FontWeight.w700)),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final q in trends)
+                  GestureDetector(
+                    onTap: () {
+                      sendEvent('search_trend_tap', {'query': q});
+                      searchController.text = q;
+                      search(q, true);
+                      setState(() {});
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                      decoration: BoxDecoration(color: AppTheme.cardDark, borderRadius: BorderRadius.circular(16)),
+                      child: Row(mainAxisSize: MainAxisSize.min, children: [
+                        const Icon(Icons.trending_up_rounded, size: 15, color: AppTheme.accent),
+                        const SizedBox(width: 5),
+                        Text(q, style: const TextStyle(color: AppTheme.textPrimary, fontSize: 13.5)),
+                      ]),
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 28),
+          ],
+          Text(widget.textWhenEmpty, style: AppTheme.mediaItemSubtitleStyle),
+        ],
       ),
     );
   }

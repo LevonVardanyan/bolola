@@ -314,3 +314,31 @@ sendEvent(String event, Map<String, Object> params) async {
     parameters: params,
   );
 }
+
+
+/// Captioned copy rendered on the server: cdn.bolola.org/captioned/<category>/<group>/<alias>.mp4
+String? captionedUrl(MediaItem item) {
+  if ((item.alias ?? '').isEmpty || (item.categoryAlias ?? '').isEmpty || (item.groupAlias ?? '').isEmpty) return null;
+  return 'https://cdn.bolola.org/captioned/${item.categoryAlias}/${item.groupAlias}/${item.alias}.mp4?c=1';
+}
+
+
+/// iOS 26 opens the share sheet as a popover anchored to the tapped button;
+/// without an anchor the share call fails silently. Buttons record their rect here.
+Rect? _shareOrigin;
+
+void setShareOrigin(BuildContext context) {
+  final box = context.findRenderObject();
+  if (box is RenderBox && box.hasSize) {
+    _shareOrigin = box.localToGlobal(Offset.zero) & box.size;
+  }
+}
+
+Rect shareOrigin() {
+  final r = _shareOrigin;
+  _shareOrigin = null;
+  if (r != null && r.width > 0 && r.height > 0) return r;
+  final view = WidgetsBinding.instance.platformDispatcher.views.first;
+  final size = view.physicalSize / view.devicePixelRatio;
+  return Rect.fromLTWH(size.width / 2 - 1, size.height - 120, 2, 2);
+}

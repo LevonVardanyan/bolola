@@ -299,6 +299,10 @@ class DatabaseProvider {
     List<MediaGroup> groups,
     List<MediaItem> items,
   ) {
+    for (MediaGroup group in groups) {
+      group.items ??= [];
+    }
+
     // Associate items with groups
     for (MediaItem item in items) {
       for (MediaGroup group in groups) {

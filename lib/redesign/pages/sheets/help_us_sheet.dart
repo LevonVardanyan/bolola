@@ -219,7 +219,7 @@ class _HelpUsModalState extends State<HelpUsModal> {
                           onPressed: _isLoadingKeyword ? null : _sendKeywordSuggestion,
                           style: ElevatedButton.styleFrom(
                             backgroundColor: AppTheme.accent,
-                            foregroundColor: Colors.black,
+                            foregroundColor: Colors.white,
                             padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(8),

@@ -1,4 +1,6 @@
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:politicsstatements/redesign/pages/trim/trim_page.dart';
+import 'package:politicsstatements/redesign/services/social_service.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -11,7 +13,7 @@ import 'package:politicsstatements/redesign/resources/theme.dart';
 import 'package:politicsstatements/redesign/utils/utils.dart';
 import 'package:video_player/video_player.dart';
 
-import '../../resources/prefs.dart';
+import '../../widgets/source_link.dart';
 
 /// Enhanced video item widget with better error handling and lifecycle management
 class VideoItemWidget extends BaseVideoWidget {
@@ -176,8 +178,10 @@ class _VideoItemWidgetState extends BaseVideoWidgetState<VideoItemWidget> {
     return StreamBuilder<bool>(
       stream: updateStream,
       builder: (context, snapshot) {
+        final shares = widget.item.shareCount ?? 0;
+        final moment = hasSourceLink(widget.item) ? sourceMomentLabel(widget.item) : '';
         return Padding(
-          padding: const EdgeInsets.fromLTRB(AppTheme.mediaCardPadding, 10, 2, 12),
+          padding: const EdgeInsets.fromLTRB(AppTheme.mediaCardPadding, 10, 0, 14),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -194,19 +198,49 @@ class _VideoItemWidgetState extends BaseVideoWidgetState<VideoItemWidget> {
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
-                    const SizedBox(height: 3),
-                    Text(
-                      [
-                        if ((group?.name ?? "").isNotEmpty) group!.name!,
-                        "${widget.item.shareCount ?? 0} կիսում",
-                      ].join("  ·  "),
-                      style: AppTheme.mediaItemSubtitleStyle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                    const SizedBox(height: 4),
+                    ValueListenableBuilder<int>(
+                      valueListenable: SocialService.instance.version,
+                      builder: (context, _, __) {
+                      final soc = SocialService.instance;
+                      final plays = soc.plays(widget.item.alias);
+                      final allShares = soc.shares(widget.item.alias) > shares ? soc.shares(widget.item.alias) : shares;
+                      String? topReaction;
+                      int topCount = 0;
+                      for (final r in SocialService.reactions) {
+                        final n = soc.reactionCount(widget.item.alias, r);
+                        if (n > topCount) {
+                          topCount = n;
+                          topReaction = r;
+                        }
+                      }
+                      return Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            [
+                              if ((group?.name ?? "").isNotEmpty) group!.name!,
+                              if (plays > 0) "${_compact(plays)} դիտում",
+                              if (allShares > 0) "${_compact(allShares)} կիսում",
+                              if (topReaction != null) "${SocialService.reactionEmoji[topReaction]} ${_compact(topCount)}",
+                            ].join("  ·  "),
+                            style: AppTheme.mediaItemSubtitleStyle,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        if (hasSourceLink(widget.item)) ...[
+                          const SizedBox(width: 8),
+                          _buildMomentChip(moment),
+                        ],
+                      ],
+                    );
+                      },
                     ),
                   ],
                 ),
               ),
+              const SizedBox(width: 4),
               buildFavoriteButton(),
               buildShareButton(),
               _buildMoreButton(),
@@ -214,6 +248,54 @@ class _VideoItemWidgetState extends BaseVideoWidgetState<VideoItemWidget> {
           ),
         );
       },
+    );
+  }
+
+  String _compact(int n) {
+    if (n >= 1000000) return "${(n / 1000000).toStringAsFixed(n >= 10000000 ? 0 : 1)}M";
+    if (n >= 1000) return "${(n / 1000).toStringAsFixed(n >= 10000 ? 0 : 1)}K";
+    return "$n";
+  }
+
+  Widget _reactionPill(String r) {
+    final soc = SocialService.instance;
+    final mine = soc.myReaction(widget.item.alias) == r;
+    final n = soc.reactionCount(widget.item.alias, r);
+    return InkWell(
+      borderRadius: BorderRadius.circular(18),
+      onTap: () => soc.react(widget.item.alias ?? '', r),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        decoration: BoxDecoration(
+          color: mine ? AppTheme.accent.withValues(alpha: 0.18) : AppTheme.cardDark,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: mine ? AppTheme.accent : AppTheme.dividerDark),
+        ),
+        child: Text('${SocialService.reactionEmoji[r]}${n > 0 ? '  ${_compact(n)}' : ''}',
+            style: const TextStyle(color: AppTheme.textPrimary, fontSize: 15)),
+      ),
+    );
+  }
+
+  Widget _buildMomentChip(String moment) {
+    return InkWell(
+      onTap: () => openSourceLink(context, widget.item, 'row_chip'),
+      borderRadius: BorderRadius.circular(10),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: AppTheme.dividerDark),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.smart_display_rounded, size: 13, color: AppTheme.textSecondary2),
+            const SizedBox(width: 3),
+            Text(moment.isNotEmpty ? moment : "YouTube", style: AppTheme.mediaItemSubtitleStyle.copyWith(fontSize: 11.5)),
+          ],
+        ),
+      ),
     );
   }
 
@@ -277,8 +359,39 @@ class _VideoItemWidgetState extends BaseVideoWidgetState<VideoItemWidget> {
                 height: 4,
                 decoration: BoxDecoration(color: AppTheme.dividerDark, borderRadius: BorderRadius.circular(2)),
               ),
-              const SizedBox(height: 8),
-              if (isAndroid()) tile(Icons.download_rounded, "Ներբեռնել", downloadVideo),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 14, 20, 6),
+                child: Text(
+                  widget.item.name ?? '',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTheme.mediaItemTitleStyle.copyWith(fontSize: 15),
+                ),
+              ),
+              ValueListenableBuilder<int>(
+                valueListenable: SocialService.instance.version,
+                builder: (context, _, __) => Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 6),
+                  child: Row(
+                    children: [
+                      for (final r in SocialService.reactions) ...[
+                        _reactionPill(r),
+                        const SizedBox(width: 8),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+              const Divider(color: AppTheme.dividerDark, height: 12),
+              if (hasSourceLink(widget.item))
+                tile(
+                  Icons.smart_display_outlined,
+                  "Դիտել YouTube-ում${sourceMomentLabel(widget.item).isNotEmpty ? ' (${sourceMomentLabel(widget.item)})' : ''}",
+                  () => openSourceLink(context, widget.item, 'more_sheet'),
+                ),
+              tile(Icons.content_cut_rounded, "Կտրել և կիսվել", () => openTrim(context, widget.appBloc, widget.item, source: 'more_sheet')),
+              tile(Icons.subtitles_outlined, "Կիսվել ենթագրերով", shareCaptioned),
+              tile(Icons.download_rounded, "Պահել հեռախոսում", downloadVideo),
               tile(Icons.edit_outlined, "Առաջարկել բառեր կամ ուղղում", showHelpUsModal),
               const SizedBox(height: 8),
             ],

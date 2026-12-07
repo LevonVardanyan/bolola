@@ -451,6 +451,7 @@ class _AudioItemWidgetState extends State<AudioItemWidget> {
                   onTap: () {
                     if (!kIsWeb && widget.appBloc.isDownloading) return;
                     closeKeyboard(context);
+                    setShareOrigin(context);
                     widget.appBloc.shareAudio(widget.item, (success) {
                       if (success) {
                         setState(() {});

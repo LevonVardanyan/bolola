@@ -144,7 +144,7 @@ class MediaGroupWidget extends StatelessWidget {
                       ),
                     ),
                   ),
-                if (isAdminUser && group != null)
+                if (showAdminUI && group != null)
                   Positioned(
                     top: -4,
                     right: -6,

@@ -277,7 +277,7 @@ class _VideoListWidgetState extends State<VideoListWidget> with WidgetsBindingOb
 
     // Calculate aspect ratio based on content needs
     double calculateAspectRatio() {
-      if (isAdminUser) {
+      if (showAdminUI) {
         return 0.65; // Static ratio for admin interface (was working well)
       } else {
         // If we have the first item's aspect ratio, calculate dynamic card size
@@ -366,7 +366,7 @@ class _VideoListWidgetState extends State<VideoListWidget> with WidgetsBindingOb
                     bottom: index == _items.length - 1 ? 200 + MediaQuery.of(context).viewInsets.bottom + 120 : 0,
                     top: index == 0 ? widget.topOffset + 8 : 0,
                   ),
-        child: isAdminUser
+        child: showAdminUI
             ? AdminVideoItemWidget(
                 appBloc: widget.appBloc,
                 item: item,

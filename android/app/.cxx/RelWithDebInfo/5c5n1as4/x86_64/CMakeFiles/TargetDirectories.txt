@@ -1,2 +1,0 @@
-/Users/lyovon/Programming/AndroidProjects/bolola/android/app/.cxx/RelWithDebInfo/5c5n1as4/x86_64/CMakeFiles/edit_cache.dir
-/Users/lyovon/Programming/AndroidProjects/bolola/android/app/.cxx/RelWithDebInfo/5c5n1as4/x86_64/CMakeFiles/rebuild_cache.dir

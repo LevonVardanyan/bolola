@@ -42,6 +42,8 @@ class AdminVideoItemWidget extends BaseVideoWidget {
 }
 
 class _AdminVideoItemWidgetState extends BaseVideoWidgetState<AdminVideoItemWidget> {
+  bool _editing = false;
+
   // Admin UI controllers
   final _nameController = TextEditingController();
   final _shareCountController = TextEditingController();
@@ -133,8 +135,8 @@ class _AdminVideoItemWidgetState extends BaseVideoWidgetState<AdminVideoItemWidg
               child: buildVideoPlayer(),
             ),
             buildSeekBar(),
-            _buildMobileAdminInterface(),
-            const SizedBox(height: 12),
+            _editing ? _buildMobileAdminInterface() : _buildCompactAdminBar(),
+            const SizedBox(height: 8),
           ],
         ),
       ),
@@ -210,7 +212,7 @@ class _AdminVideoItemWidgetState extends BaseVideoWidgetState<AdminVideoItemWidg
                         onPressed: _saveAllChanges,
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppTheme.accent,
-                          foregroundColor: Colors.black,
+                          foregroundColor: Colors.white,
                           padding: const EdgeInsets.symmetric(vertical: 8),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(6),
@@ -222,7 +224,7 @@ class _AdminVideoItemWidgetState extends BaseVideoWidgetState<AdminVideoItemWidg
                         ),
                       ),
                     ),
-                    if (isAdminUser) ...[
+                    if (showAdminUI) ...[
                       const SizedBox(width: 6),
                       SizedBox(
                         height: 36,
@@ -267,6 +269,52 @@ class _AdminVideoItemWidgetState extends BaseVideoWidgetState<AdminVideoItemWidg
     );
   }
 
+  Widget _buildCompactAdminBar() {
+    final item = widget.item;
+    final kw = item.keywords?.length ?? 0;
+    final rel = item.relatedKeywords?.length ?? 0;
+    final hasLink = (item.sourceUrl ?? '').startsWith('http');
+    Widget chip(String t, {Color? c}) => Container(
+          margin: const EdgeInsets.only(right: 6, top: 6),
+          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+          decoration: BoxDecoration(color: AppTheme.surfaceDark, borderRadius: BorderRadius.circular(5), border: Border.all(color: AppTheme.dividerDark)),
+          child: Text(t, style: TextStyle(color: c ?? AppTheme.textSecondary2, fontSize: 11)),
+        );
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 10, 4, 0),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(item.name ?? '', style: AppTheme.mediaItemTitleStyle, maxLines: 2, overflow: TextOverflow.ellipsis),
+                Wrap(children: [
+                  chip(item.alias ?? ''),
+                  chip('${item.shareCount ?? 0} shares'),
+                  chip('kw $kw · rel $rel', c: kw + rel == 0 ? const Color(0xFFFFA726) : null),
+                  if (!hasLink) chip('no link', c: const Color(0xFFFFA726)),
+                ]),
+              ],
+            ),
+          ),
+          IconButton(
+            tooltip: 'Edit',
+            icon: const Icon(Icons.edit_outlined, color: AppTheme.textPrimary, size: 20),
+            onPressed: () => setState(() => _editing = true),
+          ),
+          IconButton(
+            tooltip: 'Delete',
+            icon: const Icon(Icons.delete_outline, color: AppTheme.accent, size: 20),
+            onPressed: _confirmDeleteItem,
+          ),
+          buildShareButton(),
+        ],
+      ),
+    );
+  }
+
   Widget _buildMobileAdminInterface() {
     return StreamBuilder<bool>(
       stream: updateStream,
@@ -277,6 +325,14 @@ class _AdminVideoItemWidgetState extends BaseVideoWidgetState<AdminVideoItemWidg
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton.icon(
+                  onPressed: () => setState(() => _editing = false),
+                  icon: const Icon(Icons.close_rounded, size: 18, color: AppTheme.textSecondary2),
+                  label: const Text('Close', style: TextStyle(color: AppTheme.textSecondary2)),
+                ),
+              ),
               // Title Section - Full width on mobile
               _buildEditField(
                 label: "Title",
@@ -328,7 +384,7 @@ class _AdminVideoItemWidgetState extends BaseVideoWidgetState<AdminVideoItemWidg
                       onPressed: _saveAllChanges,
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppTheme.accent,
-                        foregroundColor: Colors.black,
+                        foregroundColor: Colors.white,
                         padding: const EdgeInsets.symmetric(vertical: 16),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(8),
@@ -340,7 +396,7 @@ class _AdminVideoItemWidgetState extends BaseVideoWidgetState<AdminVideoItemWidg
                       ),
                     ),
                   ),
-                  if (isAdminUser) ...[
+                  if (showAdminUI) ...[
                     const SizedBox(width: 8),
                     SizedBox(
                       height: 48,

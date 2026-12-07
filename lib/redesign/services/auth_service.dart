@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:politicsstatements/redesign/services/api_key_service.dart';
 import 'package:firebase_auth/firebase_auth.dart' as firebase_auth;
 import 'package:flutter/foundation.dart';
 import 'package:google_sign_in/google_sign_in.dart';
@@ -70,6 +71,8 @@ class AuthService {
         print('AuthService: Processing user authentication for: ${firebaseUser.email}');
       }
       try {
+        // Admins get the API key from the server in exchange for their ID token.
+        await ApiKeyService().initialize();
         // Try to get user from backend via repository
         try {
           user = await repository.getUserByFirebaseUid(firebaseUser.uid);
@@ -553,6 +556,7 @@ class AuthService {
 
   // Sign out
   Future<void> signOut() async {
+    ApiKeyService().clear();
     try {
       await _firebaseAuth.signOut();
       // Also sign out from Google if signed in

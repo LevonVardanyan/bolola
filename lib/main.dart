@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'package:politicsstatements/redesign/services/social_service.dart';
+import 'package:politicsstatements/redesign/services/subscription_service.dart';
 import 'dart:io';
 
 import 'package:firebase_core/firebase_core.dart';
@@ -92,6 +94,8 @@ void main() async {
 
     await GetStorage.init();
 
+    SubscriptionService.instance.init();
+
     await setSavedDate();
 
     // Initialize database early to ensure proper setup
@@ -106,6 +110,10 @@ void main() async {
     // Initialize repository before AuthService so Firestore is available for admin checks
     if (kDebugMode) print('Initializing repository...');
     await initRepo();
+    SocialService.instance.start();
+    if (!kIsWeb) {
+      FirebaseMessaging.instance.subscribeToTopic('all').catchError((_) {});
+    }
     if (kDebugMode) print('Repository initialized successfully');
 
     // Initialize AuthService early to ensure auth state listener is set up

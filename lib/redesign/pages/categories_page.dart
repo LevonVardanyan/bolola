@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:politicsstatements/redesign/pages/swipe/swipe_page.dart';
 import 'dart:ui';
 
 import 'package:blur/blur.dart';
@@ -57,10 +58,10 @@ class _CategoriesPageState extends State<CategoriesPage> with TickerProviderStat
               if (medias != null)
                 ListView.builder(
                   padding: EdgeInsets.only(top: headerHeight + 4, bottom: 24),
-                  itemCount: (medias?.categories?.length ?? 0) + (isAdminUser ? 1 : 0),
+                  itemCount: (medias?.categories?.length ?? 0) + (showAdminUI ? 1 : 0),
                   itemBuilder: (context, index) {
                     final categoryCount = medias?.categories?.length ?? 0;
-                    if (index == categoryCount && isAdminUser) {
+                    if (index == categoryCount && showAdminUI) {
                       return _buildCreateCategoryButton();
                     }
                     return MediaCategoryWidget(
@@ -101,6 +102,7 @@ class _CategoriesPageState extends State<CategoriesPage> with TickerProviderStat
                                 ),
                               ],
                               const Spacer(),
+                              _buildHeaderIcon(Icons.swipe_vertical_rounded, () => openSwipeMode(context, widget.appBloc, source: 'home_header')),
                               _buildHeaderIcon(Icons.mail_outline_rounded, () async {
                                 await showSendMessagePopup(context, widget.appBloc);
                               }),
@@ -330,7 +332,7 @@ class _MediaCategoryWidgetState extends State<MediaCategoryWidget> {
   @override
   Widget build(BuildContext context) {
     final int groupCount = widget.category.groups?.length ?? 0;
-    final int extraItems = isAdminUser ? 1 : 0;
+    final int extraItems = showAdminUI ? 1 : 0;
 
     return Container(
       color: AppTheme.primaryDark,
@@ -352,7 +354,7 @@ class _MediaCategoryWidgetState extends State<MediaCategoryWidget> {
                 ),
                 const SizedBox(width: 6),
                 Text("$groupCount", style: AppTheme.mediaItemSubtitleStyle),
-                if (isAdminUser) ...[
+                if (showAdminUI) ...[
                   const SizedBox(width: 8),
                   GestureDetector(
                     onTap: _handleEditCategory,
@@ -388,13 +390,13 @@ class _MediaCategoryWidgetState extends State<MediaCategoryWidget> {
               scrollDirection: Axis.horizontal,
               itemCount: groupCount + extraItems,
               itemBuilder: (context, i) {
-                if (isAdminUser && i == 0) {
+                if (showAdminUI && i == 0) {
                   return Padding(
                     padding: const EdgeInsets.only(left: 16.0),
                     child: _buildCreateGroupButton(),
                   );
                 }
-                final groupIndex = isAdminUser ? i - 1 : i;
+                final groupIndex = showAdminUI ? i - 1 : i;
                 return groupIndex < groupCount
                     ? Padding(
                         padding: const EdgeInsets.only(left: 16.0),
@@ -403,7 +405,7 @@ class _MediaCategoryWidgetState extends State<MediaCategoryWidget> {
                           widget.category.groups![groupIndex].alias ?? "",
                           widget.category.alias!,
                           () {
-                            if (isAdminUser || widget.category.groups![groupIndex].items?.isNotEmpty == true)
+                            if (showAdminUI || widget.category.groups![groupIndex].items?.isNotEmpty == true)
                               AppRouter.navigateToMediaGroup(context, widget.appBloc, widget.category.groups![groupIndex]);
                           },
                           onDeleted: () => setState(() {}),
